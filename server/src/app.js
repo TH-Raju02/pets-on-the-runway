@@ -6,11 +6,21 @@ import { env } from './config/env.js';
 import { buildRouter } from './routes/index.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
+// CLIENT_URL and ADMIN_URL may each hold several comma-separated origins,
+// for example "https://site.vercel.app,http://localhost:3000". Trailing slashes are ignored.
+function parseOrigins(...values) {
+  return values
+    .filter(Boolean)
+    .flatMap((v) => v.split(','))
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
 export function createApp(opts = {}) {
   const app = express();
   app.set('trust proxy', 1); // behind Render/Vercel proxies; correct client IP for rate limits
   app.use(helmet());
-  app.use(cors({ origin: [env.clientUrl, env.adminUrl].filter(Boolean) }));
+  app.use(cors({ origin: parseOrigins(env.clientUrl, env.adminUrl) }));
   app.use(express.json({ limit: '100kb' }));
   if (env.nodeEnv !== 'test') app.use(morgan('dev'));
   app.use('/api', buildRouter(opts));
