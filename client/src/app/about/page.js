@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import PageHero from '@/components/PageHero';
 import Photo from '@/components/Photo';
 import { NANNY_EXPERIENCE } from '@/content/copy';
@@ -40,6 +41,8 @@ export default function About() {
               <Link href="/services" className="btn btn-primary">Our services</Link>
               <Link href="/contact" className="btn btn-outline">Contact us</Link>
             </div>
+            {/* Secondary logo (client request, Dec 24): the dog and cat mark. */}
+            <Image src="/brand/logo-option-b.png" alt="Pets on the Runway dog and cat logo" width={120} height={120} style={{ marginTop: 24, borderRadius: 16 }} />
           </div>
         </div>
       </section>
