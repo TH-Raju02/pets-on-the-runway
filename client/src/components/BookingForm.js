@@ -9,6 +9,7 @@ import {
   STANDBY_DISCLAIMER, PAYMENT_TERMS, AIR_TEXT, GROUND_TEXT, AVAILABILITY_TEXT, STANDBY_TEXT, CONFIRMED_TEXT, EMAIL,
 } from '@/content/copy';
 
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const newPet = () => ({ name: '', dateOfBirth: '', animalType: '', breed: '', weightLbs: '', photo: '' });
 
 // Shrink a chosen photo in the browser (max 900px, JPEG) so uploads stay small and fast on mobile.
@@ -286,11 +287,11 @@ export default function BookingForm() {
             <div className="radio-group" role="radiogroup" aria-label="Flight option">
               <label className="radio-card">
                 <input type="radio" name="flightOption" value="Standby" checked={v.flightOption === 'Standby'} onChange={() => set('flightOption')('Standby')} aria-invalid={err('flightOption') ? 'true' : undefined} />
-                <span><strong>Standby</strong><br />{STANDBY_TEXT.replace('Standby: ', '')}</span>
+                <span><strong>Standby</strong><br />{cap(STANDBY_TEXT.replace('Standby: ', ''))}</span>
               </label>
               <label className="radio-card">
                 <input type="radio" name="flightOption" value="Confirmed Ticket" checked={v.flightOption === 'Confirmed Ticket'} onChange={() => set('flightOption')('Confirmed Ticket')} />
-                <span><strong>Confirmed Ticket</strong><br />{CONFIRMED_TEXT.replace('Confirmed Ticket: ', '')}</span>
+                <span><strong>Confirmed Ticket</strong><br />{cap(CONFIRMED_TEXT.replace('Confirmed Ticket: ', ''))}</span>
               </label>
             </div>
             {err('flightOption') && <p className="err" role="alert">{err('flightOption')}</p>}

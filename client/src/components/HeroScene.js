@@ -17,7 +17,6 @@ export default function HeroScene() {
         <Photo n={2} className="hero-photo" priority sizes="(min-width:860px) 40vw, 100vw" alt="A smiling flight nanny holding a fluffy white kitten in an airport terminal" />
         <div className="chip chip-a" aria-hidden="true"><span>✈</span> Flight nanny on board</div>
         <div className="chip chip-b" aria-hidden="true"><span>🐾</span> Door-to-door care</div>
-        <div className="chip chip-c" aria-hidden="true"><b>POR-7K3Q9X</b><small>Booking reference</small></div>
       </Tilt>
     </div>
   );
