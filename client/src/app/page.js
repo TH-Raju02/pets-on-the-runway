@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import Photo from '@/components/Photo';
+import HeroScene from '@/components/HeroScene';
+import Tilt from '@/components/Tilt';
+import Reveal from '@/components/Reveal';
 import { STEPS, NANNY_EXPERIENCE } from '@/content/copy';
 
 export const metadata = {
@@ -24,7 +27,7 @@ export default function Home() {
               <Link href="/services" className="btn btn-outline">How it works</Link>
             </div>
           </div>
-          <Photo n={2} className="hero-photo" priority sizes="(min-width:860px) 40vw, 100vw" alt="A smiling flight nanny holding a fluffy white kitten in an airport terminal" />
+          <HeroScene />
         </div>
       </section>
 
@@ -34,9 +37,9 @@ export default function Home() {
             <span className="eyebrow">How it works</span>
             <h2>Simple pickup and delivery, explained</h2>
           </div>
-          <ol className="steps cols">
+          <Reveal><ol className="steps cols">
             {STEPS.map((s) => <li key={s}>{s}</li>)}
-          </ol>
+          </ol></Reveal>
           <p className="center" style={{ marginTop: '1.5rem' }}><Link href="/services">Read more about our services</Link></p>
         </div>
       </section>
@@ -57,25 +60,25 @@ export default function Home() {
       <section className="section">
         <div className="container">
           <div className="grid c3">
-            <div className="card">
+            <Tilt max={6} className="card">
               <h3>Experienced flight nanny</h3>
               <p>{NANNY_EXPERIENCE} Credential details available on request.</p>
-            </div>
-            <div className="card">
+            </Tilt>
+            <Tilt max={6} className="card">
               <h3>Personal attention</h3>
               <p>A flight nanny supervises and cares for your pet throughout the arranged journey, and we aim to share updates along the way.</p>
-            </div>
-            <div className="card">
+            </Tilt>
+            <Tilt max={6} className="card">
               <h3>Clear payment terms</h3>
               <p>A $250 nonrefundable booking deposit confirms your booking. The remaining balance is paid to the flight nanny at the destination.</p>
-            </div>
+            </Tilt>
           </div>
         </div>
       </section>
 
       <section className="section cream">
         <div className="container">
-          <h2 className="center">Handovers at the airport</h2>
+          <Reveal><h2 className="center">Handovers at the airport</h2></Reveal>
           <div className="photo-strip" style={{ marginTop: '1.5rem' }}>
             <Photo n={1} className="ph" sizes="(min-width:800px) 25vw, 50vw" alt="A flight nanny at the airport with a pet during a handover" />
             <Photo n={8} className="ph" sizes="(min-width:800px) 25vw, 50vw" alt="A pet resting in a travel carrier" />

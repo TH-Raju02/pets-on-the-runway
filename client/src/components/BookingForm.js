@@ -9,7 +9,59 @@ import {
   STANDBY_DISCLAIMER, PAYMENT_TERMS, AIR_TEXT, GROUND_TEXT, AVAILABILITY_TEXT, STANDBY_TEXT, CONFIRMED_TEXT, EMAIL,
 } from '@/content/copy';
 
-const newPet = () => ({ name: '', dateOfBirth: '', animalType: '', breed: '', weightLbs: '' });
+const newPet = () => ({ name: '', dateOfBirth: '', animalType: '', breed: '', weightLbs: '', photo: '' });
+
+// Shrink a chosen photo in the browser (max 900px, JPEG) so uploads stay small and fast on mobile.
+function shrinkImage(file, max = 900) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+    img.src = url;
+  });
+}
+
+function PetPhoto({ id, value, onChange, error }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { setMsg('Please choose an image file (JPG, PNG or WebP).'); return; }
+    setBusy(true); setMsg('');
+    try { onChange(await shrinkImage(f)); } catch { setMsg('We could not read that image. Please try another photo.'); }
+    setBusy(false);
+  };
+  return (
+    <div className="photo-upload">
+      {value ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt="Selected pet" className="photo-upload-preview" />
+      ) : (
+        <div className="photo-upload-empty" aria-hidden="true">🐾</div>
+      )}
+      <div>
+        <label htmlFor={id} className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
+          {busy ? 'Preparing…' : value ? 'Change photo' : 'Add a photo (optional)'}
+        </label>
+        <input id={id} type="file" accept="image/*" onChange={pick} className="sr-only" />
+        {value && <button type="button" className="btn-link danger" style={{ marginLeft: '.75rem' }} onClick={() => onChange('')}>Remove</button>}
+        <p className="hint" style={{ margin: '.4rem 0 0' }}>A clear, recent photo of your pet. We shrink it automatically.</p>
+        {(msg || error) && <p className="err" role="alert">{msg || error}</p>}
+      </div>
+    </div>
+  );
+}
 const initial = {
   fullName: '', email: '', phone: '',
   pets: [newPet()],
@@ -62,6 +114,7 @@ function build(v) {
     pets: v.pets.map((p) => ({
       name: p.name.trim(), dateOfBirth: p.dateOfBirth, animalType: p.animalType,
       breed: p.breed.trim(), weightLbs: Number(p.weightLbs),
+      ...(p.photo ? { photo: p.photo } : {}),
     })),
     pickup: { airport: v.pickupAirport.trim(), city: v.pickupCity.trim() },
     dropoff: { airport: v.dropoffAirport.trim(), city: v.dropoffCity.trim() },
@@ -84,8 +137,8 @@ function mapServerErrors(errs) {
   const out = {};
   Object.entries(errs || {}).forEach(([k, msg]) => {
     let m;
-    if ((m = k.match(/^pets\.(\d+)\.(name|dateOfBirth|animalType|breed|weightLbs)$/))) {
-      const key = { name: 'name', dateOfBirth: 'dob', animalType: 'type', breed: 'breed', weightLbs: 'weight' }[m[2]];
+    if ((m = k.match(/^pets\.(\d+)\.(name|dateOfBirth|animalType|breed|weightLbs|photo)$/))) {
+      const key = { name: 'name', dateOfBirth: 'dob', animalType: 'type', breed: 'breed', weightLbs: 'weight', photo: 'photo' }[m[2]];
       out[`pet${m[1]}${key}`] = msg;
     } else if (k.startsWith('customer.')) out[k.split('.')[1]] = msg;
     else if (k === 'pickup.airport') out.pickupAirport = msg;
@@ -113,7 +166,7 @@ export default function BookingForm() {
     return (
       <Success title="Booking request received" reference={result.reference}>
         <p>
-          Thank you. Our team will review your request and send you a quote and payment instructions before your booking is finalized.
+          Thank you. Please keep your booking reference. We are sending a confirmation email to the address you gave us (check your spam folder if it does not arrive). Our team will review your request and send you a quote and payment instructions before your booking is finalized.
           Remember: the $250 nonrefundable deposit confirms your booking; the balance is paid to the flight nanny at the destination.
         </p>
         <p>Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
@@ -162,6 +215,7 @@ export default function BookingForm() {
               <Input id={`pet${i}breed`} label="Breed" required hint={p.animalType === 'Other' ? 'Tell us the type of animal and breed' : undefined} value={p.breed} onChange={setPet(i, 'breed')} error={err(`pet${i}breed`)} />
               <Input id={`pet${i}weight`} type="number" inputMode="decimal" step="0.1" min="0.1" max="300" label="Weight (lbs)" required value={p.weightLbs} onChange={setPet(i, 'weightLbs')} error={err(`pet${i}weight`)} />
             </div>
+            <PetPhoto id={`pet${i}photo`} value={p.photo} onChange={setPet(i, 'photo')} error={err(`pet${i}photo`)} />
           </div>
         ))}
         {v.pets.length < 10 ? (
@@ -214,6 +268,17 @@ export default function BookingForm() {
           </label>
         </div>
         {err('transportMethod') && <p className="err" role="alert">{err('transportMethod')}</p>}
+
+        {v.transportMethod === 'Ground' && (
+          <div className="info-panel" role="note">
+            <strong>How ground transportation works</strong>
+            <ul>
+              <li>Your pet travels by vehicle with an assigned pet transportation driver, door to door or to an agreed meeting point.</li>
+              <li><strong>Ground transportation is quoted separately.</strong> The price depends on the distance, route and dates, so we will email you a dedicated ground quote after reviewing your request.</li>
+              <li>The same $250 nonrefundable deposit confirms your booking once you accept the quote. No payment is taken on this website.</li>
+            </ul>
+          </div>
+        )}
 
         {air && (
           <div style={{ marginTop: '1.25rem' }}>

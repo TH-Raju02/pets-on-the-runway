@@ -68,3 +68,14 @@ Options: (a) quote it separately as an add-on, (b) include a reduced version (cu
 - **Contact:** email only for now.
 - **Pet Traveler Passport:** he wants it, wants individual passports for every pet, photo upload, PDF, automatic customer email after deposit verification, and admin download and regenerate. He asks for the extra cost and timeline **before** proceeding. We have not quoted it yet.
 - He asks us to confirm that everything else stays within $700 and 20 days.
+
+
+## Dec 26 client feedback: status
+
+- Standby / Confirmed Ticket under Air: done (was already built).
+- Ground transportation explained and quoted separately: done (info panel on the booking form).
+- Pet photo upload per pet: done (optional, stored in MongoDB, visible to admin only).
+- Booking reference and confirmation email to the customer: done in code; needs SMTP credentials to send (sending address petsontherunwaybooking@yahoo.com, alerts to petontherunway@yahoo.com).
+- CSV export (bookings, breeders, nannies): done, respects current filters.
+- Mobile responsive: checked at 390 px, no horizontal overflow.
+- Pet Traveler Passport: still NOT agreed or built; price and timeline to be confirmed separately.

@@ -36,6 +36,46 @@ export async function sendAdminAlert(subject, lines) {
   }
 }
 
+// Confirmation to the customer. Never throws.
+export async function sendBookingConfirmation(b) {
+  try {
+    if (!smtpConfigured()) { console.log(`[email] SMTP not configured, skipping confirmation for ${b.reference}`); return false; }
+    const ground = b.transportMethod === 'Ground';
+    await getTransport().sendMail({
+      from: env.smtp.from,
+      to: b.customer.email,
+      replyTo: env.notifyEmail,
+      subject: `We received your booking request ${b.reference}`,
+      text: [
+        `Hi ${b.customer.fullName},`,
+        '',
+        'Thank you for choosing Pets on the Runway. We have received your transportation request.',
+        '',
+        `Booking reference: ${b.reference}`,
+        `Pets: ${b.pets.map((p) => p.name).join(', ')}`,
+        `Route: ${route(b)}`,
+        `Preferred travel date: ${b.preferredTravelDate.toISOString().slice(0, 10)}${b.dateFlexible ? ' (flexible)' : ''}`,
+        `Transportation: ${b.transportMethod}${b.flightOption ? ` (${b.flightOption})` : ''}`,
+        '',
+        'What happens next:',
+        ground
+          ? '1. We review your request and email you a separate quote for ground transportation.'
+          : '1. We review your request and email you a quote and payment instructions.',
+        '2. A $250 nonrefundable deposit confirms your booking. The remaining balance is paid to the flight nanny at the destination.',
+        '3. Once the deposit is received, your booking is confirmed.',
+        '',
+        `Please keep your reference number and quote it in any message to us. Questions? Reply to this email or write to ${env.notifyEmail || 'petontherunway@yahoo.com'}.`,
+        '',
+        'Pets on the Runway',
+      ].join('\n'),
+    });
+    return true;
+  } catch (err) {
+    console.error(`[email] failed to send confirmation for ${b.reference}: ${err.message}`);
+    return false;
+  }
+}
+
 const route = (b) => `${b.pickup.airport}, ${b.pickup.city} -> ${b.dropoff.airport}, ${b.dropoff.city}`;
 
 export const notifyNewBooking = (b) => sendAdminAlert(`New booking request ${b.reference}`, [

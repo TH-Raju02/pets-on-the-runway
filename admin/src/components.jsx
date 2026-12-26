@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { STATUS_COLORS } from './constants.js';
+import { apiBlob, downloadCsv } from './api.js';
 
 export function StatusChip({ status }) {
   const [bg, fg] = STATUS_COLORS[status] || ['#E8EDF2', '#24384A'];
@@ -89,4 +90,35 @@ export function Field({ label, children, wide }) {
       <dd>{children || '—'}</dd>
     </div>
   );
+}
+
+export function ExportButton({ path, params }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => {
+    setBusy(true); setErr('');
+    try { await downloadCsv(path, params); } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  return (
+    <span>
+      <button className="btn" onClick={go} disabled={busy}>{busy ? 'Preparing…' : 'Export CSV'}</button>
+      {err && <span className="muted" role="alert" style={{ marginLeft: '.5rem', color: '#b3261e' }}>{err}</span>}
+    </span>
+  );
+}
+
+// Pet photos need the admin token, so load them as blobs rather than plain <img src>.
+export function PetPhoto({ url, name }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let off = false, obj;
+    if (!url) return undefined;
+    apiBlob(url.replace(/^\/api/, '')).then((r) => r.blob()).then((b) => { if (!off) { obj = URL.createObjectURL(b); setSrc(obj); } }).catch(() => {});
+    return () => { off = true; if (obj) URL.revokeObjectURL(obj); };
+  }, [url]);
+  if (!url) return null;
+  return src
+    ? <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={`Photo of ${name}`} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 12 }} /></a>
+    : <div style={{ width: 96, height: 96, borderRadius: 12, background: '#e8eef4' }} aria-label="Loading photo" />;
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { BOOKING_STATUSES, TRANSPORT_METHODS, FLIGHT_OPTIONS, fmtDate } from '../constants.js';
-import { StatusChip, Loading, ErrorBox, Empty, Pagination, useDebounced, useFetch } from '../components.jsx';
+import { StatusChip, Loading, ErrorBox, Empty, Pagination, useDebounced, useFetch, ExportButton } from '../components.jsx';
 
 export default function BookingsList() {
   const [sp, setSp] = useSearchParams();
@@ -51,9 +51,7 @@ export default function BookingsList() {
     <>
       <div className="page-head">
         <h1>Bookings</h1>
-        <button className="btn" disabled title="Coming in Milestone 2">
-          Export CSV · Coming soon
-        </button>
+        <ExportButton path="/admin/bookings/export.csv" params={{ search: q.search, status: q.status, transportMethod: q.transportMethod, flightOption: q.flightOption, from: q.from, to: q.to }} />
       </div>
 
       <div className="filters">

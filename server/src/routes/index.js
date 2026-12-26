@@ -25,7 +25,10 @@ export function buildRouter({ publicMax = 10, loginMax = 5 } = {}) {
   a.get('/me', admin.me);
   a.get('/stats', h(admin.stats));
   a.get('/bookings', h(admin.listBookings));
-  a.get('/bookings/export.csv', admin.exportBookingsCsv);
+  a.get('/bookings/export.csv', h(admin.exportBookingsCsv));
+  a.get('/breeders/export.csv', h(admin.exportBreedersCsv));
+  a.get('/nannies/export.csv', h(admin.exportNanniesCsv));
+  a.get('/photos/:id', h(admin.getPhoto));
   a.get('/bookings/:id', h(admin.getBooking));
   a.patch('/bookings/:id', h(admin.patchBooking));
   for (const [path, hd] of [['breeders', admin.breeders], ['nannies', admin.nannies]]) {

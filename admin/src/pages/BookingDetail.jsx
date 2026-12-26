@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { BOOKING_STATUSES, fmtDate, fmtDateTime } from '../constants.js';
-import { StatusChip, Loading, ErrorBox, Field, useFetch } from '../components.jsx';
+import { StatusChip, Loading, ErrorBox, Field, useFetch, PetPhoto } from '../components.jsx';
 
 const place = (p) => [p?.airport, p?.city].filter(Boolean).join(' · ');
 
@@ -134,6 +134,7 @@ export default function BookingDetail() {
         <div className="pets">
           {(b.pets || []).map((p, i) => (
             <div className="pet" key={i}>
+              <PetPhoto url={p.photoUrl} name={p.name} />
               <strong>{p.name}</strong>
               <span>
                 {p.animalType}

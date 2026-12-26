@@ -5,6 +5,8 @@ import Admin from '../models/Admin.js';
 import Booking from '../models/Booking.js';
 import Breeder from '../models/Breeder.js';
 import Nanny from '../models/Nanny.js';
+import Photo from '../models/Photo.js';
+import { toCsv, day } from '../utils/csv.js';
 import { env } from '../config/env.js';
 import { BOOKING_STATUSES, APPLICATION_STATUSES, TRANSPORT_METHODS, FLIGHT_OPTIONS } from '../config/constants.js';
 import { HttpError } from '../utils/httpError.js';
@@ -93,20 +95,104 @@ const orSearch = (q, fields) => {
 };
 
 export async function listBookings(req, res) {
-  const q = req.query;
+  res.json(await paged(Booking, bookingFilter(req.query), req.query, ['createdAt', 'updatedAt', 'preferredTravelDate', 'status', 'reference']));
+}
+
+const BREEDER_SEARCH = ['reference', 'businessName', 'contactName', 'email', 'phone', 'pickupLocations', 'websiteOrSocial'];
+const NANNY_SEARCH = ['reference', 'fullName', 'email', 'phone', 'homeAirport'];
+const bookingFilter = (q) => {
   const filter = orSearch(q, ['reference', 'customer.fullName', 'customer.email', 'customer.phone', 'pets.name',
     'pickup.city', 'pickup.airport', 'dropoff.city', 'dropoff.airport']);
   if (BOOKING_STATUSES.includes(q.status)) filter.status = q.status;
   if (TRANSPORT_METHODS.includes(q.transportMethod)) filter.transportMethod = q.transportMethod;
   if (FLIGHT_OPTIONS.includes(q.flightOption)) filter.flightOption = q.flightOption;
-  // from/to filter on preferredTravelDate (inclusive days)
   const from = parseDay(q.from, false);
   const to = parseDay(q.to, true);
   if (from || to) filter.preferredTravelDate = { ...(from && { $gte: from }), ...(to && { $lte: to }) };
-  res.json(await paged(Booking, filter, q, ['createdAt', 'updatedAt', 'preferredTravelDate', 'status', 'reference']));
+  return filter;
+};
+
+function sendCsv(res, name, columns, rows) {
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="${name}-${day(new Date())}.csv"`);
+  res.send(toCsv(columns, rows));
 }
 
-export const exportBookingsCsv = (_req, res) => res.status(501).json({ message: 'CSV export is planned for Milestone 2' });
+export async function exportBookingsCsv(req, res) {
+  const rows = await Booking.find(bookingFilter(req.query)).sort('-createdAt').limit(10000).lean();
+  sendCsv(res, 'bookings', [
+    { header: 'Reference', value: (b) => b.reference },
+    { header: 'Submitted', value: (b) => day(b.createdAt) },
+    { header: 'Status', value: (b) => b.status },
+    { header: 'Customer', value: (b) => b.customer.fullName },
+    { header: 'Email', value: (b) => b.customer.email },
+    { header: 'Phone', value: (b) => b.customer.phone },
+    { header: 'Pets', value: (b) => b.pets.map((p) => `${p.name} (${p.animalType}${p.breed ? `, ${p.breed}` : ''}, ${p.weightLbs} lbs)`).join('; ') },
+    { header: 'Pickup', value: (b) => `${b.pickup.airport}, ${b.pickup.city}` },
+    { header: 'Drop-off', value: (b) => `${b.dropoff.airport}, ${b.dropoff.city}` },
+    { header: 'Travel date', value: (b) => day(b.preferredTravelDate) },
+    { header: 'Date flexible', value: (b) => (b.dateFlexible ? 'Yes' : 'No') },
+    { header: 'Transport', value: (b) => b.transportMethod },
+    { header: 'Flight option', value: (b) => b.flightOption || '' },
+    { header: 'Deposit received', value: (b) => (b.depositReceived ? 'Yes' : 'No') },
+    { header: 'Deposit date', value: (b) => day(b.depositReceivedAt) },
+    { header: 'Special instructions', value: (b) => b.specialInstructions },
+    { header: 'Admin notes', value: (b) => b.adminNotes },
+  ], rows);
+}
+
+const appFilter = (q, fields) => {
+  const filter = orSearch(q, fields);
+  if (APPLICATION_STATUSES.includes(q.status)) filter.status = q.status;
+  return filter;
+};
+const appCols = [
+  { header: 'Reference', value: (a) => a.reference },
+  { header: 'Submitted', value: (a) => day(a.createdAt) },
+  { header: 'Status', value: (a) => a.status },
+];
+
+export async function exportBreedersCsv(req, res) {
+  const rows = await Breeder.find(appFilter(req.query, BREEDER_SEARCH)).sort('-createdAt').limit(10000).lean();
+  sendCsv(res, 'breeder-applications', [...appCols,
+    { header: 'Business', value: (a) => a.businessName },
+    { header: 'Contact', value: (a) => a.contactName },
+    { header: 'Email', value: (a) => a.email },
+    { header: 'Phone', value: (a) => a.phone },
+    { header: 'Website/social', value: (a) => a.websiteOrSocial },
+    { header: 'Animals', value: (a) => a.animalTypes.join('; ') },
+    { header: 'Volume', value: (a) => a.averageTransportVolume },
+    { header: 'Pickup locations', value: (a) => a.pickupLocations },
+    { header: 'Frequency', value: (a) => a.transportFrequency },
+    { header: 'Notes', value: (a) => a.notes },
+    { header: 'Admin notes', value: (a) => a.adminNotes },
+  ], rows);
+}
+
+export async function exportNanniesCsv(req, res) {
+  const rows = await Nanny.find(appFilter(req.query, NANNY_SEARCH)).sort('-createdAt').limit(10000).lean();
+  sendCsv(res, 'flight-nanny-applications', [...appCols,
+    { header: 'Name', value: (a) => a.fullName },
+    { header: 'Email', value: (a) => a.email },
+    { header: 'Phone', value: (a) => a.phone },
+    { header: 'Home airport', value: (a) => a.homeAirport },
+    { header: 'Availability', value: (a) => a.travelAvailability },
+    { header: 'Airline experience', value: (a) => a.airlineTravelExperience },
+    { header: 'Pet handling experience', value: (a) => a.petHandlingExperience },
+    { header: 'Qualifications/references', value: (a) => a.qualificationsOrReferences },
+    { header: 'Notes', value: (a) => a.notes },
+    { header: 'Admin notes', value: (a) => a.adminNotes },
+  ], rows);
+}
+
+export async function getPhoto(req, res) {
+  const ph = await Photo.findById(safeId(req.params.id));
+  if (!ph) throw new HttpError(404, 'Photo not found');
+  res.set('Content-Type', ph.contentType);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.send(ph.data);
+}
 
 export async function getBooking(req, res) {
   const doc = await Booking.findById(safeId(req.params.id));
@@ -170,5 +256,5 @@ function applicationHandlers(Model, searchFields, label) {
   };
 }
 
-export const breeders = applicationHandlers(Breeder, ['reference', 'businessName', 'contactName', 'email', 'phone', 'pickupLocations', 'websiteOrSocial'], 'Breeder application');
-export const nannies = applicationHandlers(Nanny, ['reference', 'fullName', 'email', 'phone', 'homeAirport'], 'Nanny application');
+export const breeders = applicationHandlers(Breeder, BREEDER_SEARCH, 'Breeder application');
+export const nannies = applicationHandlers(Nanny, NANNY_SEARCH, 'Nanny application');

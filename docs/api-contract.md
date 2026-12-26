@@ -125,7 +125,8 @@ Response `201`: `{ "message": "Message received" }`. Stored in a `contactmessage
   - Response `{ "items": [Booking], "page": 1, "limit": 20, "total": 0, "totalPages": 0 }`
 - `GET /admin/bookings/:id` -> `Booking`
 - `PATCH /admin/bookings/:id` body may contain `status` (one of BOOKING_STATUSES), `depositReceived` (boolean), `adminNotes` (string). Setting `status` to `Deposit Received` also sets `depositReceived = true` and `depositReceivedAt`. Appends to `statusHistory`. Returns the updated `Booking`.
-- `GET /admin/bookings/export.csv` (same filters as list, no paging) -> `text/csv` (Milestone 2, route reserved)
+- `GET /admin/bookings/export.csv`, `/admin/breeders/export.csv`, `/admin/nannies/export.csv` (same filters as the list, no paging, max 10,000 rows) -> `text/csv` attachment. Cells starting with `= + - @` are prefixed with `'` to block spreadsheet formula injection.
+- `GET /admin/photos/:id` (admin only) -> the pet photo (`image/jpeg|png|webp`). A booking's `pets[].photoUrl` is `/admin/photos/<id>` or null.
 
 `Booking` (as returned):
 ```json
@@ -157,3 +158,9 @@ Response `201`: `{ "message": "Message received" }`. Stored in a `contactmessage
 ## Environment variables (server)
 
 `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `ADMIN_URL`, `ADMIN_NOTIFY_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Email alerts are sent only if SMTP is configured; otherwise log a line and continue (never fail the request because of email).
+
+
+## Addendum (Dec 26): pet photos and customer confirmation
+
+- `POST /bookings`: each pet may include `photo`, a data URL (`data:image/jpeg|png|webp;base64,...`), max 600 KB decoded. The website shrinks photos to about 900 px before sending. File signature is checked. Error key: `pets.0.photo`. This route accepts bodies up to 8 MB; other routes stay at 100 KB.
+- After a booking is saved, two emails are sent (never blocking the response): the alert to `ADMIN_NOTIFY_EMAIL`, and a confirmation with the booking reference to the customer, sent from `MAIL_FROM` (reply-to is the admin address).

@@ -195,3 +195,41 @@ test('public endpoints are rate limited per IP', async () => {
   assert.equal(last.status, 429);
   assert.ok(last.body.message);
 });
+
+// 1x1 JPEG
+const TINY_JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+
+test('pet photo is stored, linked, and only served to the admin', async () => {
+  const body = validBooking();
+  body.pets[0].photo = TINY_JPEG;
+  const res = await api.post('/api/bookings').send(body);
+  assert.equal(res.status, 201);
+  const list = await api.get(`/api/admin/bookings?search=${res.body.reference}`).set(auth());
+  const url = list.body.items[0].pets[0].photoUrl;
+  assert.match(url, /^\/admin\/photos\/[0-9a-f]{24}$/);
+  assert.equal((await api.get(`/api${url}`)).status, 401);
+  const img = await api.get(`/api${url}`).set(auth());
+  assert.equal(img.status, 200);
+  assert.equal(img.headers['content-type'], 'image/jpeg');
+
+  const bad = validBooking();
+  bad.pets[0].photo = 'data:image/jpeg;base64,AAAA';
+  const r2 = await api.post('/api/bookings').send(bad);
+  assert.equal(r2.status, 400);
+  assert.ok(r2.body.errors['pets.0.photo']);
+});
+
+test('CSV export works for all three record types and is admin-only', async () => {
+  const body = validBooking({ specialInstructions: '=HYPERLINK("http://x")' });
+  await api.post('/api/bookings').send(body);
+  assert.equal((await api.get('/api/admin/bookings/export.csv')).status, 401);
+  for (const p of ['bookings', 'breeders', 'nannies']) {
+    const r = await api.get(`/api/admin/${p}/export.csv`).set(auth());
+    assert.equal(r.status, 200);
+    assert.match(r.headers['content-type'], /text\/csv/);
+    assert.match(r.headers['content-disposition'], /attachment; filename=/);
+  }
+  const csv = (await api.get('/api/admin/bookings/export.csv?status=New%20Request').set(auth())).text;
+  assert.match(csv, /^\ufeffReference,Submitted,Status/);
+  assert.ok(csv.includes(`"'=HYPERLINK(""http://x"")"`) || csv.includes("'=HYPERLINK"));
+});

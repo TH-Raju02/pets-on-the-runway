@@ -156,3 +156,43 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--sky-500);outline
 @media(min-width:960px){.form-layout{grid-template-columns:1fr 320px;align-items:start}.side{position:sticky;top:92px}}
 .side .photo{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;margin-bottom:1rem}
 .side .photo img{object-fit:cover}
+
+/* ---- 3D and motion ---- */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scene{position:relative;perspective:1100px}
+.scene-tilt{position:relative}
+.tilt{--rx:0deg;--ry:0deg;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .25s ease-out,box-shadow .25s}
+.card.tilt:hover{box-shadow:0 18px 36px rgba(15,42,67,.14)}
+.scene-tilt .hero-photo{transform:translateZ(0);box-shadow:0 30px 60px rgba(15,42,67,.28)}
+.chip{position:absolute;background:#fff;border-radius:14px;padding:.55rem .9rem;font-size:.85rem;font-weight:600;color:var(--navy,#0F2A43);box-shadow:0 14px 28px rgba(15,42,67,.2);display:flex;align-items:center;gap:.45rem;white-space:nowrap;animation:bob 5s ease-in-out infinite}
+.chip span{font-size:1.1rem}
+.chip small{display:block;font-weight:500;color:#5b6f82;font-size:.7rem}
+.chip-a{top:8%;left:-3%;transform:translateZ(70px)}
+.chip-b{bottom:14%;right:1%;transform:translateZ(90px);animation-delay:-1.8s}
+.chip-c{bottom:-4%;left:6%;transform:translateZ(55px);flex-direction:column;align-items:flex-start;gap:0;animation-delay:-3.2s;border-left:4px solid #F2994A}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -10px}}
+.flight-path{position:absolute;inset:-8% -10% auto auto;width:78%;opacity:.55;pointer-events:none}
+.plane{position:absolute;top:-6%;right:-4%;width:54px;filter:drop-shadow(0 10px 8px rgba(15,42,67,.25));animation:fly 9s ease-in-out infinite;pointer-events:none}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(-6deg)}50%{transform:translate(-28px,14px) rotate(4deg)}}
+.reveal-ready{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal-ready.reveal-in{opacity:1;transform:none}
+.photo-strip .ph{transition:transform .35s ease}
+.photo-strip .ph:hover{transform:translateY(-6px) rotateX(4deg) scale(1.03)}
+.btn-accent,.btn-primary{transition:transform .2s,box-shadow .2s}
+.btn-accent:hover,.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(15,42,67,.2)}
+@media(max-width:859px){.chip-a{left:2%}.chip-b{right:2%}.chip{font-size:.78rem}.plane{width:40px}}
+@media(hover:none){.tilt{transform:none!important}}
+@media(prefers-reduced-motion:reduce){
+  .chip,.plane{animation:none}
+  .tilt,.reveal-ready{transition:none;transform:none!important}
+  .reveal-ready{opacity:1}
+}
+
+/* booking form extras */
+.photo-upload{display:flex;gap:1rem;align-items:center;margin-top:.75rem;flex-wrap:wrap}
+.photo-upload-preview{width:84px;height:84px;object-fit:cover;border-radius:14px;border:2px solid #fff;box-shadow:0 4px 12px rgba(15,42,67,.2)}
+.photo-upload-empty{width:84px;height:84px;border-radius:14px;background:#fff;border:2px dashed var(--border);display:grid;place-items:center;font-size:1.8rem}
+.info-panel{margin-top:1rem;background:var(--warm-100);border-radius:var(--radius);padding:1rem 1.25rem;border-left:4px solid #F2994A}
+.info-panel ul{margin:.5rem 0 0;padding-left:1.1rem}
+.info-panel li{margin:.3rem 0}
+.hero{overflow-x:clip}

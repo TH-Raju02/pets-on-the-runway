@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { APPLICATION_STATUSES, fmtDate } from '../constants.js';
-import { StatusChip, Loading, ErrorBox, Empty, Pagination, useDebounced, useFetch } from '../components.jsx';
+import { StatusChip, Loading, ErrorBox, Empty, Pagination, useDebounced, useFetch, ExportButton } from '../components.jsx';
 
 export default function ApplicationsList({ kind }) {
   const isBreeder = kind === 'breeders';
@@ -40,6 +40,7 @@ export default function ApplicationsList({ kind }) {
     <>
       <div className="page-head">
         <h1>{isBreeder ? 'Breeder applications' : 'Flight nanny applications'}</h1>
+        <ExportButton path={`/admin/${kind}/export.csv`} params={{ search: q.search, status: q.status }} />
       </div>
       <div className="filters">
         <input

@@ -47,3 +47,33 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   if (!res.ok) throw new ApiError(data?.message || `Request failed (${res.status})`, res.status, data?.errors);
   return data;
 }
+
+// Authenticated binary download/fetch (CSV export, pet photos).
+export async function apiBlob(path, params) {
+  let url = BASE + path;
+  if (params) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) qs.set(k, v); });
+    const s = qs.toString();
+    if (s) url += '?' + s;
+  }
+  let res;
+  try {
+    res = await fetch(url, { headers: { Authorization: `Bearer ${getToken()}` } });
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.', 0);
+  }
+  if (res.status === 401) { clearToken(); window.dispatchEvent(new Event('por-unauthorized')); }
+  if (!res.ok) throw new ApiError(`Request failed (${res.status})`, res.status);
+  return res;
+}
+
+export async function downloadCsv(path, params) {
+  const res = await apiBlob(path, params);
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'export.csv';
+  const href = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = href; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
