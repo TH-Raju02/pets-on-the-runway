@@ -1,4 +1,6 @@
 import PageHero from '@/components/PageHero';
+import RichText from '@/components/RichText';
+import { getContent } from '@/lib/content';
 import { EMAIL, STANDBY_DISCLAIMER, PAYMENT_TERMS } from '@/content/copy';
 
 export const metadata = {
@@ -8,14 +10,29 @@ export const metadata = {
 
 // TEMPLATE LEGAL TEXT: first draft only, NOT reviewed by a lawyer. It must be reviewed
 // by qualified legal counsel and confirmed by the client before launch.
-export default function PrivacyTerms() {
+export const revalidate = 60;
+
+const fmt = (d) => { try { return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch { return ''; } };
+
+export default async function PrivacyTerms() {
+  const c = await getContent();
+  const privacy = c && c.privacy;
+  const terms = c && c.terms;
+  const dates = [privacy, terms].filter(Boolean).map((x) => x.updatedAt).filter(Boolean).sort().reverse();
   return (
     <>
       <PageHero eyebrow="Legal" title="Privacy Policy & Terms">
-        <p>Last updated: December 2026. This is a draft template pending legal review.</p>
+        {dates.length && !(!privacy || !terms) ? <p>Last updated: {fmt(dates[0])}.</p> : <p>Last updated: December 2026. This is a draft template pending legal review.</p>}
       </PageHero>
       <section className="section" style={{ paddingTop: '1rem' }}>
         <div className="container narrow legal">
+          {privacy ? (
+            <>
+              <h2 id="privacy">{privacy.title || 'Privacy Policy'}</h2>
+              <RichText body={privacy.body} />
+            </>
+          ) : (
+            <>
           <h2 id="privacy">Privacy Policy</h2>
           <h3>Information we collect</h3>
           <p>When you submit a booking request, an application or a contact message, we collect the details you enter: your name, email address, phone number, information about your pet or pets, travel details, and any notes you add. For applications we also collect the business, experience and availability information you provide.</p>
@@ -29,7 +46,16 @@ export default function PrivacyTerms() {
           <p>We keep submissions for as long as needed to handle your request and for our records. To ask about, correct or delete your information, email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
           <h3>Security</h3>
           <p>We take reasonable steps to protect the information you send us, but no method of transmission over the internet is completely secure.</p>
+            </>
+          )}
 
+          {terms ? (
+            <>
+              <h2 id="terms">{terms.title || 'Terms of Service'}</h2>
+              <RichText body={terms.body} />
+            </>
+          ) : (
+            <>
           <h2 id="terms">Terms of Service</h2>
           <h3>Booking requests</h3>
           <p>Submitting a booking request is not a confirmed booking. Your booking is finalized only after we send you a quote and payment instructions and the booking deposit is paid.</p>
@@ -43,6 +69,8 @@ export default function PrivacyTerms() {
           <p>Air and ground transportation depend on route and scheduling, airline policies and pet eligibility. We may decline or reschedule a request where we cannot arrange safe transportation.</p>
           <h3>Contact</h3>
           <p>Questions about these terms: <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+            </>
+          )}
         </div>
       </section>
     </>

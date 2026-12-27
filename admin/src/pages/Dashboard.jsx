@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
-import { api } from '../api.js';
 import { BOOKING_STATUSES, fmtDate, fmtDateTime } from '../constants.js';
-import { StatusChip, Loading, ErrorBox, Empty, useFetch } from '../components.jsx';
+import { StatusChip, Loading, ErrorBox, Empty, LiveStatus } from '../components.jsx';
+import { useStats } from '../Layout.jsx';
 
 const PATHS = { booking: 'bookings', breeder: 'breeders', nanny: 'nannies' };
 const LABELS = { booking: 'Booking', breeder: 'Breeder', nanny: 'Flight nanny' };
 
 export default function Dashboard() {
-  const { data, loading, error, reload } = useFetch(() => api('/admin/stats'), []);
+  const { data, loading, error, reload, refresh, refreshing, updatedAt, staleError } = useStats();
   if (loading) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
+  if (!data) return null;
 
   const cards = [
     { label: 'Bookings', n: data.counts.bookings, week: data.newThisWeek.bookings, to: '/bookings' },
@@ -19,7 +20,10 @@ export default function Dashboard() {
 
   return (
     <>
-      <h1>Dashboard</h1>
+      <div className="page-head">
+        <h1>Dashboard</h1>
+        <LiveStatus updatedAt={updatedAt} refreshing={refreshing} onRefresh={refresh} failed={!!staleError} />
+      </div>
       <div className="cards">
         {cards.map((c) => (
           <Link key={c.label} to={c.to} className="card stat">

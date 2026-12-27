@@ -3,6 +3,7 @@ import Photo from '@/components/Photo';
 import HeroScene from '@/components/HeroScene';
 import Tilt from '@/components/Tilt';
 import Reveal from '@/components/Reveal';
+import { getContent, API_BASE } from '@/lib/content';
 import { STEPS, NANNY_EXPERIENCE } from '@/content/copy';
 
 export const metadata = {
@@ -10,7 +11,11 @@ export const metadata = {
   description: 'Personal pet transportation across the United States. Your pet travels with a flight nanny, by air or ground, and is handed over at the destination airport.',
 };
 
-export default function Home() {
+export const revalidate = 60;
+
+export default async function Home() {
+  const c = await getContent();
+  const reviews = c && Array.isArray(c.reviews) ? c.reviews : [];
   return (
     <>
       <section className="hero">
@@ -43,6 +48,31 @@ export default function Home() {
           <p className="center" style={{ marginTop: '1.5rem' }}><Link href="/services">Read more about our services</Link></p>
         </div>
       </section>
+
+      {reviews.length > 0 && (
+        <section className="section cream" aria-labelledby="reviews-h">
+          <div className="container">
+            <div className="center narrow" style={{ margin: '0 auto 2rem' }}>
+              <span className="eyebrow">Reviews</span>
+              <h2 id="reviews-h">What our customers say</h2>
+            </div>
+            <div className="review-grid">
+              {reviews.map((r) => (
+                <article className="review-card" key={r.id}>
+                  {r.photoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={`${API_BASE}${r.photoUrl}`} alt={`${r.petName || 'A pet'}, delivered by Pets on the Runway`} width="400" height="300" loading="lazy" />
+                  )}
+                  <div className="body">
+                    <blockquote>{r.text}</blockquote>
+                    <p className="who">{r.firstName}{r.petName ? ` and ${r.petName}` : ''}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section sky">
         <div className="container split">

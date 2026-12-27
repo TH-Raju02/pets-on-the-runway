@@ -10,7 +10,7 @@ Internal document. Source: `requirements/Fiverr _ Inbox (2).png`, `requirements/
 | Photos | Sent 11 real photos (airport handovers, pets in carriers). Stock photos are fine temporarily |
 | Website text | We write first drafts of About Us and Services |
 | Application questions | Use his lists below and suggest extra ones for approval |
-| Notification email | `petontherunway@yahoo.com` (verify spelling with the client) |
+| Notification email | `petsontherunway@yahoo.com` (verify spelling with the client) |
 | Domain and hosting | Wants both registered under his control; will share details through a secure method |
 | Logo | Not answered yet. The carrier logo ("PETS ON THE RUNWAY") is used as the working logo |
 | Contact details | Only the email above; no phone or address yet |
@@ -56,14 +56,14 @@ Options: (a) quote it separately as an add-on, (b) include a reduced version (cu
 ## Content from the client
 
 - The FAQ answers, payment wording, standby disclaimer and flight nanny USDA wording are the client's text. Use it as written.
-- The contact email in the FAQ is `petontherunway@yahoo.com` (public). Use `petontherunway@yahoo.com` in the site and as the alert address through an environment variable. **Check the spelling with the client.**
+- The contact email in the FAQ is `petsontherunway@yahoo.com` (public). Use `petsontherunway@yahoo.com` in the site and as the alert address through an environment variable. **Check the spelling with the client.**
 - The client's photos show real customers and flight nannies. Confirm the client has permission to use them publicly.
 - The passport example image was in the chat but is not in `requirements/images/`. Download it before building the passport.
 
 ## Client reply (Dec 24)
 
 - **Logo:** dog and cat logo is the primary one. `logo.png` in `client/public/brand` and `admin/public/brand` now is that file (`logo-option-b.png`); the carrier logo is the spare. The dog and cat logo reads "PET ON THE RUNWAY" (no "s"); confirm that is intended.
-- **Email:** CONFIRMED by the operations team: `petontherunway@yahoo.com` (his reply typed `potontherunway@yahoo.com`, treated as a typo). Used on the site and as the alert address (`ADMIN_NOTIFY_EMAIL`).
+- **Email:** CONFIRMED by the operations team: `petsontherunway@yahoo.com` (his reply typed `petsontherunway@yahoo.com`, treated as a typo). Used on the site and as the alert address (`ADMIN_NOTIFY_EMAIL`).
 - **USDA wording:** use the agreed wording; the credential details come later.
 - **Contact:** email only for now.
 - **Pet Traveler Passport:** he wants it, wants individual passports for every pet, photo upload, PDF, automatic customer email after deposit verification, and admin download and regenerate. He asks for the extra cost and timeline **before** proceeding. We have not quoted it yet.
@@ -75,7 +75,19 @@ Options: (a) quote it separately as an add-on, (b) include a reduced version (cu
 - Standby / Confirmed Ticket under Air: done (was already built).
 - Ground transportation explained and quoted separately: done (info panel on the booking form).
 - Pet photo upload per pet: done (optional, stored in MongoDB, visible to admin only).
-- Booking reference and confirmation email to the customer: done in code; needs SMTP credentials to send (sending address petsontherunwaybooking@yahoo.com, alerts to petontherunway@yahoo.com).
+- Booking reference and confirmation email to the customer: done in code; needs SMTP credentials to send (sending address petsontherunwaybooking@yahoo.com, alerts to petsontherunway@yahoo.com).
 - CSV export (bookings, breeders, nannies): done, respects current filters.
 - Mobile responsive: checked at 390 px, no horizontal overflow.
 - Pet Traveler Passport: still NOT agreed or built; price and timeline to be confirmed separately.
+
+
+## Dec 27 client feedback: status
+
+- Business email corrected to `petsontherunway@yahoo.com` (with an "s"). Earlier spellings in this file were wrong. Alerts go there; outgoing mail is sent from `petsontherunwaybooking@yahoo.com`. Render `ADMIN_NOTIFY_EMAIL` must be updated to match.
+- Homepage sample booking reference removed.
+- Booking form: carrier and weight policy shown in a clear panel (30 lbs and under; over 30 lbs only for service animals, with a required confirmation checkbox), weight field per pet.
+- "Nothing happened on submit" report: the booking had saved (it is in the database), but the page gave no clear feedback during the slow first request. Fixed: full-screen "sending" notice, 80 second timeout message, success scrolls to the top, honest email wording.
+- Admin: bookings appear live (30 second refresh, "New Request" badge and highlight), Site content section (contact details, Privacy Policy, Terms, FAQ, customer reviews with photos), My account (change password).
+- Customer reviews with photos: built now (agreed to include within the $200 add-on without changing its timeline; already delivered).
+- Pet Traveler Passport: $200, 5 working days after design and field list approval. Proposal in `docs/passport/`. Not built yet.
+- Admin credentials: client gets his own admin account (seed script) and changes the password himself on the My account page. He enters the email app password directly in the hosting settings.

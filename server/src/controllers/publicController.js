@@ -4,25 +4,12 @@ import Nanny from '../models/Nanny.js';
 import ContactMessage from '../models/ContactMessage.js';
 import Photo from '../models/Photo.js';
 import { Validator } from '../utils/validate.js';
+import { parsePhoto } from '../utils/image.js';
 import { createWithReference, randomReference } from '../utils/reference.js';
 import { TRANSPORT_METHODS, FLIGHT_OPTIONS, ANIMAL_TYPES } from '../config/constants.js';
 import * as mail from '../services/emailService.js';
 
-const MAX_PHOTO_BYTES = 600 * 1024; // the website shrinks photos to ~150 KB before sending
-function parsePhoto(v, raw, path) {
-  if (raw === undefined || raw === null || raw === '') return null;
-  const m = typeof raw === 'string' && /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(raw);
-  if (!m) { v.fail(path, 'Photo must be a JPEG, PNG or WebP image'); return null; }
-  const data = Buffer.from(m[2], 'base64');
-  if (!data.length || data.length > MAX_PHOTO_BYTES) { v.fail(path, 'Photo is too large (max 600 KB after resizing)'); return null; }
-  // Check the real file signature, not just the declared type.
-  const sig = data.subarray(0, 12);
-  const ok = (m[1] === 'image/jpeg' && sig[0] === 0xff && sig[1] === 0xd8)
-    || (m[1] === 'image/png' && sig.subarray(1, 4).toString() === 'PNG')
-    || (m[1] === 'image/webp' && sig.subarray(0, 4).toString() === 'RIFF' && sig.subarray(8, 12).toString() === 'WEBP');
-  if (!ok) { v.fail(path, 'Photo file is not a valid image'); return null; }
-  return { contentType: m[1], data };
-}
+const MAX_PET_LBS_WITHOUT_SERVICE = 30;
 
 export const fakeReference = (prefix) => () => ({ message: prefix === 'POR' ? 'Booking request received' : 'Application received', reference: randomReference(prefix) });
 export const fakeContact = () => ({ message: 'Message received' });
@@ -46,12 +33,18 @@ export async function createBooking(req, res) {
     pets = b.pets.map((p, i) => {
       const o = p && typeof p === 'object' ? p : {};
       const k = (f) => `pets.${i}.${f}`;
+      const weightLbs = v.number(o, 'weightLbs', { path: k('weightLbs'), label: 'Weight', min: 0.1, max: 300 });
+      const serviceAnimal = v.bool(o, 'serviceAnimal', { path: k('serviceAnimal'), label: 'Service animal' }) === true;
+      if (weightLbs > MAX_PET_LBS_WITHOUT_SERVICE && !serviceAnimal) {
+        v.fail(k('serviceAnimal'), 'Pets over 30 lbs can be considered only if they qualify as a service animal');
+      }
       return {
         name: v.str(o, 'name', { path: k('name'), label: 'Pet name', max: 80 }),
         dateOfBirth: v.date(o, 'dateOfBirth', { path: k('dateOfBirth'), label: 'Date of birth' }),
         animalType: v.oneOf(o, 'animalType', ANIMAL_TYPES, { path: k('animalType'), label: 'Animal type' }),
         breed: v.str(o, 'breed', { path: k('breed'), label: 'Breed', required: false, max: 120 }),
-        weightLbs: v.number(o, 'weightLbs', { path: k('weightLbs'), label: 'Weight', min: 0.1, max: 300 }),
+        weightLbs,
+        serviceAnimal,
         photoUrl: null,
         _photo: parsePhoto(v, o.photo, k('photo')),
       };
@@ -119,7 +112,7 @@ export async function createBooking(req, res) {
   }
   mail.notifyNewBooking(booking);
   mail.sendBookingConfirmation(booking);
-  res.status(201).json({ message: 'Booking request received', reference: booking.reference });
+  res.status(201).json({ message: 'Booking request received', reference: booking.reference, confirmationEmail: mail.isEmailConfigured() });
 }
 
 export async function createBreeder(req, res) {

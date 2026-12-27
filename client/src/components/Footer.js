@@ -1,8 +1,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { EMAIL } from '@/content/copy';
+import { getContent } from '@/lib/content';
 
-export default function Footer() {
+export default async function Footer() {
+  const c = await getContent();
+  const ct = (c && c.contact) || {};
+  const email = ct.email || EMAIL;
   return (
     <footer className="site-footer">
       <div className="container">
@@ -13,7 +17,10 @@ export default function Footer() {
               <span>PETS ON THE RUNWAY</span>
             </div>
             <p>Personal pet transportation with a flight nanny, across the United States.</p>
-            <p>Email: <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+            <p>Email: <a href={`mailto:${email}`}>{email}</a></p>
+            {ct.phone && <p>Phone: <a href={`tel:${String(ct.phone).replace(/[^+\d]/g, '')}`}>{ct.phone}</a></p>}
+            {ct.address && <p>{ct.address}</p>}
+            {ct.hours && <p>Hours: {ct.hours}</p>}
           </div>
           <div>
             <h2>Explore</h2>

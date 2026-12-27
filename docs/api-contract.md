@@ -164,3 +164,28 @@ Response `201`: `{ "message": "Message received" }`. Stored in a `contactmessage
 
 - `POST /bookings`: each pet may include `photo`, a data URL (`data:image/jpeg|png|webp;base64,...`), max 600 KB decoded. The website shrinks photos to about 900 px before sending. File signature is checked. Error key: `pets.0.photo`. This route accepts bodies up to 8 MB; other routes stay at 100 KB.
 - After a booking is saved, two emails are sent (never blocking the response): the alert to `ADMIN_NOTIFY_EMAIL`, and a confirmation with the booking reference to the customer, sent from `MAIL_FROM` (reply-to is the admin address).
+
+## Addendum (Dec 27): carrier and weight policy, site content, reviews, account
+
+**Business email** is `petsontherunway@yahoo.com` (with an "s"). Booking alerts go there. Outgoing mail is sent from `petsontherunwaybooking@yahoo.com`.
+
+### Pets: weight policy
+- Pets 30 lbs and under are accepted. A pet over 30 lbs is considered only if it is a service animal.
+- `pets[].serviceAnimal` (boolean, default false) is stored and returned. If `weightLbs > 30` and `serviceAnimal !== true`, the API returns 400 with `errors["pets.N.serviceAnimal"] = "Pets over 30 lbs can be considered only if they qualify as a service animal"`.
+- `POST /bookings` 201 response also carries `confirmationEmail: boolean`: true only when outgoing email is configured on the server (so the website can say honestly whether a confirmation email is on its way).
+
+### Public content (no auth)
+- `GET /content` ->
+  `{ contact: {email, phone, address, hours} | null, privacy: {title, body, updatedAt} | null, terms: {title, body, updatedAt} | null, faqs: [{id, question, answer}] | null, reviews: [{id, firstName, petName, text, photoUrl}] }`
+  A `null` means "no override saved; the website uses its built-in text". `faqs` and `reviews` list only published items, in `order`. `photoUrl` is an API-relative path, e.g. `/reviews/<id>/photo`.
+- `GET /reviews/:id/photo` (public) -> image of a published review.
+- `body` text format: plain text only (never HTML). Blank line = new paragraph. A line starting with `## ` is a heading, `- ` lines are bullet items. The website renders it safely.
+
+### Admin: content management (JWT)
+- `GET /admin/content/:key` and `PUT /admin/content/:key`, key in `contact | privacy | terms`. GET returns the saved value, or the built-in default (so the editor is never empty). PUT body: contact `{email, phone, address, hours}` (email required and valid, others optional, max 300 chars); privacy/terms `{title, body}` (title max 150, body max 40000).
+- `GET /admin/faqs` (auto-fills from the built-in FAQ the first time it is empty), `POST /admin/faqs`, `PATCH /admin/faqs/:id`, `DELETE /admin/faqs/:id`. Fields: `question` (max 300), `answer` (max 3000), `published` (bool), `order` (number). `POST /admin/faqs/reorder` body `{ids: [..]}` sets the order.
+- `GET /admin/reviews`, `POST /admin/reviews`, `PATCH /admin/reviews/:id`, `DELETE /admin/reviews/:id`. Fields: `firstName` (required, max 60), `petName` (optional, max 60), `text` (required, max 1500), `published` (bool, default true), `photo` (data URL jpeg/png/webp, max 600 KB decoded, same checks as pet photos; on PATCH `photo: null` removes it, omitted keeps it). Responses carry `photoUrl` (`/reviews/<id>/photo` or null).
+- `GET /admin/reviews/:id/photo` is not needed: the public photo route serves published reviews, and admin lists return `photoUrl` for all (the admin loads unpublished photos through `GET /admin/reviews/:id/photo`, JWT required).
+
+### Admin: account
+- `POST /admin/change-password` body `{currentPassword, newPassword}` (new at least 10 chars, different from current). 200 `{message}`; 400 with `errors.currentPassword` if the current password is wrong.

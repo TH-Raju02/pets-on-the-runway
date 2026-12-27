@@ -3,14 +3,14 @@ import { useState } from 'react';
 import Link from 'next/link';
 import useSubmit from '@/lib/useSubmit';
 import { EMAIL_RE, isBlank, phoneOk, todayStr } from '@/lib/validate';
-import { Input, TextArea, Select, Honeypot, SubmitBar, Success } from './Field';
+import { Input, TextArea, Select, Honeypot, SubmitBar, Success, FormTop } from './Field';
 import PaymentExplainer from './PaymentExplainer';
 import {
-  STANDBY_DISCLAIMER, PAYMENT_TERMS, AIR_TEXT, GROUND_TEXT, AVAILABILITY_TEXT, STANDBY_TEXT, CONFIRMED_TEXT, EMAIL,
+  STANDBY_DISCLAIMER, PAYMENT_TERMS, AIR_TEXT, GROUND_TEXT, AVAILABILITY_TEXT, STANDBY_TEXT, CONFIRMED_TEXT, EMAIL, CARRIER_PROVIDED, WEIGHT_POLICY,
 } from '@/content/copy';
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const newPet = () => ({ name: '', dateOfBirth: '', animalType: '', breed: '', weightLbs: '', photo: '' });
+const newPet = () => ({ name: '', dateOfBirth: '', animalType: '', breed: '', weightLbs: '', photo: '', serviceAnimal: false });
 
 // Shrink a chosen photo in the browser (max 900px, JPEG) so uploads stay small and fast on mobile.
 function shrinkImage(file, max = 900) {
@@ -89,6 +89,7 @@ function validate(v) {
     if (isBlank(p.breed)) e[`pet${i}breed`] = 'Enter the breed';
     const w = Number(p.weightLbs);
     if (p.weightLbs === '' || !(w >= 0.1 && w <= 300)) e[`pet${i}weight`] = 'Enter a weight between 0.1 and 300 lbs';
+    else if (w > 30 && !p.serviceAnimal) e[`pet${i}service`] = 'Pets over 30 lbs can be considered only if they qualify as a service animal';
   });
   const dims = [v.length, v.width, v.height];
   if (dims.some((d) => d !== '')) {
@@ -115,6 +116,7 @@ function build(v) {
     pets: v.pets.map((p) => ({
       name: p.name.trim(), dateOfBirth: p.dateOfBirth, animalType: p.animalType,
       breed: p.breed.trim(), weightLbs: Number(p.weightLbs),
+      serviceAnimal: Number(p.weightLbs) > 30 ? !!p.serviceAnimal : false,
       ...(p.photo ? { photo: p.photo } : {}),
     })),
     pickup: { airport: v.pickupAirport.trim(), city: v.pickupCity.trim() },
@@ -138,8 +140,8 @@ function mapServerErrors(errs) {
   const out = {};
   Object.entries(errs || {}).forEach(([k, msg]) => {
     let m;
-    if ((m = k.match(/^pets\.(\d+)\.(name|dateOfBirth|animalType|breed|weightLbs|photo)$/))) {
-      const key = { name: 'name', dateOfBirth: 'dob', animalType: 'type', breed: 'breed', weightLbs: 'weight', photo: 'photo' }[m[2]];
+    if ((m = k.match(/^pets\.(\d+)\.(name|dateOfBirth|animalType|breed|weightLbs|photo|serviceAnimal)$/))) {
+      const key = { name: 'name', dateOfBirth: 'dob', animalType: 'type', breed: 'breed', weightLbs: 'weight', photo: 'photo', serviceAnimal: 'service' }[m[2]];
       out[`pet${m[1]}${key}`] = msg;
     } else if (k.startsWith('customer.')) out[k.split('.')[1]] = msg;
     else if (k === 'pickup.airport') out.pickupAirport = msg;
@@ -156,7 +158,7 @@ function mapServerErrors(errs) {
 
 export default function BookingForm() {
   const [v, setV] = useState(initial);
-  const { errors, setErrors, sending, formError, result, submit } = useSubmit({ path: '/bookings', validate, build });
+  const { errors, setErrors, sending, formError, result, submit } = useSubmit({ path: '/bookings', validate, build, mapErrors: mapServerErrors });
   const set = (k) => (val) => setV((s) => ({ ...s, [k]: val }));
   const setPet = (i, k) => (val) => setV((s) => ({ ...s, pets: s.pets.map((p, j) => (j === i ? { ...p, [k]: val } : p)) }));
   const addPet = () => setV((s) => (s.pets.length < 10 ? { ...s, pets: [...s.pets, newPet()] } : s));
@@ -167,7 +169,10 @@ export default function BookingForm() {
     return (
       <Success title="Booking request received" reference={result.reference}>
         <p>
-          Thank you. Please keep your booking reference. We are sending a confirmation email to the address you gave us (check your spam folder if it does not arrive). Our team will review your request and send you a quote and payment instructions before your booking is finalized.
+          Thank you. Please keep your booking reference. {result.confirmationEmail === true
+            ? 'A confirmation email is on its way to the address you gave us (check your spam folder if it does not arrive). '
+            : 'Please save your reference number. We will email you your quote. '}
+          Our team will review your request and send you a quote and payment instructions before your booking is finalized.
           Remember: the $250 nonrefundable deposit confirms your booking; the balance is paid to the flight nanny at the destination.
         </p>
         <p>Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
@@ -181,10 +186,11 @@ export default function BookingForm() {
     await submit(e, v);
   };
   // translate server-side field errors to local keys when they arrive
-  const err = (k) => errors[k] || mapServerErrors(errors)[k];
+  const err = (k) => errors[k];
 
   return (
     <form className="form" onSubmit={onSubmit} noValidate aria-label="Transportation booking request">
+      <FormTop formError={formError} path="/bookings" />
       <Honeypot value={v.website_url} onChange={set('website_url')} />
 
       <fieldset className="fieldset">
@@ -198,6 +204,7 @@ export default function BookingForm() {
 
       <fieldset className="fieldset">
         <legend>Your pets ({v.pets.length} of up to 10)</legend>
+        <p className="policy-note"><strong>Weight policy:</strong> we accept pets weighing 30 lbs and under; pets over 30 lbs only if they qualify as a service animal. <a href="#travel-carrier">See the full carrier and weight policy</a>.</p>
         {err('pets') && <p className="err" role="alert">{err('pets')}</p>}
         {v.pets.map((p, i) => (
           <div className="pet-card" key={i}>
@@ -214,8 +221,18 @@ export default function BookingForm() {
             <div className="row c3">
               <Select id={`pet${i}type`} label="Animal type" required placeholder="Select…" options={['Dog', 'Cat', 'Other']} value={p.animalType} onChange={setPet(i, 'animalType')} error={err(`pet${i}type`)} />
               <Input id={`pet${i}breed`} label="Breed" required hint={p.animalType === 'Other' ? 'Tell us the type of animal and breed' : undefined} value={p.breed} onChange={setPet(i, 'breed')} error={err(`pet${i}breed`)} />
-              <Input id={`pet${i}weight`} type="number" inputMode="decimal" step="0.1" min="0.1" max="300" label="Weight (lbs)" required value={p.weightLbs} onChange={setPet(i, 'weightLbs')} error={err(`pet${i}weight`)} />
+              <Input id={`pet${i}weight`} type="number" inputMode="decimal" step="0.1" min="0.1" max="300" label="Weight (lbs)" required hint="30 lbs and under. Over 30 lbs only for service animals." value={p.weightLbs} onChange={setPet(i, 'weightLbs')} error={err(`pet${i}weight`)} />
             </div>
+            {Number(p.weightLbs) > 30 && (
+              <div className="weight-warn" role="note">
+                <p style={{ margin: '0 0 .5rem' }}><strong>This pet is over 30 lbs.</strong> {WEIGHT_POLICY}</p>
+                <label className={`check${err(`pet${i}service`) ? ' has-error' : ''}`}>
+                  <input id={`pet${i}service`} type="checkbox" checked={!!p.serviceAnimal} onChange={(e) => setPet(i, 'serviceAnimal')(e.target.checked)} aria-invalid={err(`pet${i}service`) ? 'true' : undefined} />
+                  <span>This pet is a service animal <span className="req" aria-hidden="true">*</span></span>
+                </label>
+                {err(`pet${i}service`) && <p className="err" role="alert">{err(`pet${i}service`)}</p>}
+              </div>
+            )}
             <PetPhoto id={`pet${i}photo`} value={p.photo} onChange={setPet(i, 'photo')} error={err(`pet${i}photo`)} />
           </div>
         ))}
@@ -226,9 +243,13 @@ export default function BookingForm() {
         )}
       </fieldset>
 
-      <fieldset className="fieldset">
-        <legend>Carrier dimensions (optional)</legend>
-        <p className="hint">Inches, outside or inside measurements of the carrier your pet will travel in.</p>
+      <fieldset className="fieldset" id="travel-carrier">
+        <legend>Travel carrier</legend>
+        <div className="policy-panel" role="note">
+          <p><strong>Travel Carrier Provided:</strong> {CARRIER_PROVIDED}</p>
+          <p><strong>Pet Weight Policy:</strong> {WEIGHT_POLICY}</p>
+        </div>
+        <p className="hint"><strong>Carrier dimensions (optional).</strong> Only if your pet already has its own carrier. Measurements in inches.</p>
         <div className="row c3">
           <Input id="length" type="number" step="0.1" min="0" label="Length (in)" value={v.length} onChange={set('length')} error={err('length')} />
           <Input id="width" type="number" step="0.1" min="0" label="Width (in)" value={v.width} onChange={set('width')} error={err('width')} />

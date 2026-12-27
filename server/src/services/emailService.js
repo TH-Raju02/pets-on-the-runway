@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 
 let transport;
 const smtpConfigured = () => Boolean(env.smtp.host && env.notifyEmail);
+export const isEmailConfigured = smtpConfigured;
 
 function getTransport() {
   if (!transport) {
@@ -64,7 +65,7 @@ export async function sendBookingConfirmation(b) {
         '2. A $250 nonrefundable deposit confirms your booking. The remaining balance is paid to the flight nanny at the destination.',
         '3. Once the deposit is received, your booking is confirmed.',
         '',
-        `Please keep your reference number and quote it in any message to us. Questions? Reply to this email or write to ${env.notifyEmail || 'petontherunway@yahoo.com'}.`,
+        `Please keep your reference number and quote it in any message to us. Questions? Reply to this email or write to ${env.notifyEmail || 'petsontherunway@yahoo.com'}.`,
         '',
         'Pets on the Runway',
       ].join('\n'),

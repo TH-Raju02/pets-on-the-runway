@@ -25,6 +25,19 @@ export function loginLimiter(max = 5) {
   });
 }
 
+// Failed password changes (400) per admin and IP, same budget as login.
+export function passwordLimiter(max = 5) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => `${req.ip}|${req.admin ? String(req.admin._id) : ''}`,
+    message: tooMany('Too many attempts, please try again later'),
+  });
+}
+
 // Honeypot: non-empty website_url -> fake success, nothing stored.
 export const honeypot = (fake) => (req, res, next) => {
   const v = req.body?.website_url;

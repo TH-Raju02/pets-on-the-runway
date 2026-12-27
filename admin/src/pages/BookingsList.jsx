@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { BOOKING_STATUSES, TRANSPORT_METHODS, FLIGHT_OPTIONS, fmtDate } from '../constants.js';
-import { StatusChip, Loading, ErrorBox, Empty, Pagination, useDebounced, useFetch, ExportButton } from '../components.jsx';
+import { StatusChip, Loading, ErrorBox, Empty, Pagination, useDebounced, useLiveFetch, LiveStatus, ExportButton } from '../components.jsx';
 
 export default function BookingsList() {
   const [sp, setSp] = useSearchParams();
@@ -36,7 +36,7 @@ export default function BookingsList() {
   }, [debounced]);
 
   const key = JSON.stringify(q);
-  const { data, loading, error, reload } = useFetch(
+  const { data, loading, error, reload, refresh, refreshing, updatedAt, staleError } = useLiveFetch(
     () => api('/admin/bookings', { params: { ...q, limit: 20, sort: '-createdAt' } }),
     [key],
   );
@@ -51,7 +51,10 @@ export default function BookingsList() {
     <>
       <div className="page-head">
         <h1>Bookings</h1>
-        <ExportButton path="/admin/bookings/export.csv" params={{ search: q.search, status: q.status, transportMethod: q.transportMethod, flightOption: q.flightOption, from: q.from, to: q.to }} />
+        <div className="head-tools">
+          <LiveStatus updatedAt={updatedAt} refreshing={refreshing} onRefresh={refresh} failed={!!staleError} />
+          <ExportButton path="/admin/bookings/export.csv" params={{ search: q.search, status: q.status, transportMethod: q.transportMethod, flightOption: q.flightOption, from: q.from, to: q.to }} />
+        </div>
       </div>
 
       <div className="filters">
@@ -124,7 +127,7 @@ export default function BookingsList() {
             </thead>
             <tbody>
               {data.items.map((b) => (
-                <tr key={b.id} onClick={() => nav(`/bookings/${b.id}`)} className="clickable">
+                <tr key={b.id} onClick={() => nav(`/bookings/${b.id}`)} className={`clickable${b.status === 'New Request' ? ' is-new' : ''}`}>
                   <td data-label="Reference">
                     <Link to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()}>
                       <strong>{b.reference}</strong>

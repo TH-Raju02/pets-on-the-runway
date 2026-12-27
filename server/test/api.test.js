@@ -7,6 +7,9 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
+// Never send real email from tests, even if server/.env has SMTP settings.
+process.env.SMTP_HOST = '';
+process.env.ADMIN_NOTIFY_EMAIL = '';
 const { env } = await import('../src/config/env.js');
 env.jwtSecret = 'test-secret';
 const { createApp } = await import('../src/app.js');
@@ -232,4 +235,216 @@ test('CSV export works for all three record types and is admin-only', async () =
   const csv = (await api.get('/api/admin/bookings/export.csv?status=New%20Request').set(auth())).text;
   assert.match(csv, /^\ufeffReference,Submitted,Status/);
   assert.ok(csv.includes(`"'=HYPERLINK(""http://x"")"`) || csv.includes("'=HYPERLINK"));
+});
+
+// ---- Dec 27 addendum ----
+
+test('weight policy: over 30 lbs needs serviceAnimal, flag is stored, confirmationEmail reported', async () => {
+  const heavy = validBooking();
+  heavy.pets[0].weightLbs = 45;
+  const r1 = await api.post('/api/bookings').send(heavy);
+  assert.equal(r1.status, 400);
+  assert.equal(r1.body.errors['pets.0.serviceAnimal'], 'Pets over 30 lbs can be considered only if they qualify as a service animal');
+
+  heavy.pets[0].serviceAnimal = false;
+  assert.equal((await api.post('/api/bookings').send(heavy)).status, 400);
+  heavy.pets[0].serviceAnimal = 'yes';
+  assert.equal((await api.post('/api/bookings').send(heavy)).status, 400);
+
+  heavy.pets[0].serviceAnimal = true;
+  const keepHost = env.smtp.host; const keepTo = env.notifyEmail;
+  env.smtp.host = ''; env.notifyEmail = '';
+  let ok;
+  try { ok = await api.post('/api/bookings').send(heavy); } finally { env.smtp.host = keepHost; env.notifyEmail = keepTo; }
+  assert.equal(ok.status, 201);
+  assert.equal(ok.body.confirmationEmail, false); // SMTP not configured
+  const b = (await api.get(`/api/admin/bookings?search=${ok.body.reference}`).set(auth())).body.items[0];
+  assert.equal(b.pets[0].serviceAnimal, true);
+
+  const light = await api.post('/api/bookings').send(validBooking());
+  assert.equal(light.status, 201);
+  const lb = (await api.get(`/api/admin/bookings?search=${light.body.reference}`).set(auth())).body.items[0];
+  assert.equal(lb.pets[0].serviceAnimal, false);
+  const exact = validBooking(); exact.pets[0].weightLbs = 30;
+  assert.equal((await api.post('/api/bookings').send(exact)).status, 201);
+
+  const csv = (await api.get('/api/admin/bookings/export.csv').set(auth())).text;
+  assert.match(csv, /Service animal/);
+  assert.match(csv, /Luna: Yes/);
+
+  const saved = env.smtp.host; const savedTo = env.notifyEmail;
+  env.smtp.host = 'localhost'; env.notifyEmail = 'x@example.com';
+  try {
+    const { isEmailConfigured } = await import('../src/services/emailService.js');
+    assert.equal(isEmailConfigured(), true);
+  } finally { env.smtp.host = saved; env.notifyEmail = savedTo; }
+});
+
+test('content, FAQ and review endpoints require admin auth', async () => {
+  const calls = [
+    ['get', '/api/admin/content/contact'], ['put', '/api/admin/content/contact'],
+    ['get', '/api/admin/faqs'], ['post', '/api/admin/faqs'], ['post', '/api/admin/faqs/reorder'],
+    ['patch', '/api/admin/faqs/507f1f77bcf86cd799439011'], ['delete', '/api/admin/faqs/507f1f77bcf86cd799439011'],
+    ['get', '/api/admin/reviews'], ['post', '/api/admin/reviews'], ['get', '/api/admin/reviews/507f1f77bcf86cd799439011/photo'],
+    ['patch', '/api/admin/reviews/507f1f77bcf86cd799439011'], ['delete', '/api/admin/reviews/507f1f77bcf86cd799439011'],
+    ['post', '/api/admin/change-password'],
+  ];
+  for (const [m, p] of calls) assert.equal((await api[m](p).send({})).status, 401, `${m} ${p}`);
+});
+
+test('public content is null until saved; admin GET returns defaults; PUT validates and saves', async () => {
+  const pub = await api.get('/api/content');
+  assert.equal(pub.status, 200);
+  assert.deepEqual(pub.body, { contact: null, privacy: null, terms: null, faqs: null, reviews: [] });
+
+  const c = await api.get('/api/admin/content/contact').set(auth());
+  assert.deepEqual(c.body, { email: 'petsontherunway@yahoo.com', phone: '', address: '', hours: '' });
+  const p = await api.get('/api/admin/content/privacy').set(auth());
+  assert.equal(p.body.title, 'Privacy Policy');
+  assert.match(p.body.body, /^## Information we collect\n\n/);
+  assert.ok(!/petontherunway/.test(p.body.body));
+  const t = await api.get('/api/admin/content/terms').set(auth());
+  assert.match(t.body.body, /\$250 nonrefundable/);
+  assert.equal((await api.get('/api/admin/content/nope').set(auth())).status, 404);
+
+  const bad = await api.put('/api/admin/content/contact').set(auth()).send({ email: 'nope', phone: 'x'.repeat(301) });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.errors.email && bad.body.errors.phone);
+  const badP = await api.put('/api/admin/content/privacy').set(auth()).send({ title: 'x'.repeat(151), body: '' });
+  assert.equal(badP.status, 400);
+  assert.ok(badP.body.errors.title && badP.body.errors.body);
+
+  const put = await api.put('/api/admin/content/contact').set(auth()).send({ email: 'Hello@Example.com', phone: '555 111 2222', evil: 1 });
+  assert.equal(put.status, 200);
+  assert.deepEqual(put.body, { email: 'hello@example.com', phone: '555 111 2222', address: '', hours: '' });
+  const pt = await api.put('/api/admin/content/terms').set(auth()).send({ title: 'My Terms', body: '## A\n\ntext\n\n- one' });
+  assert.equal(pt.body.title, 'My Terms');
+  assert.ok(pt.body.updatedAt);
+
+  const pub2 = (await api.get('/api/content')).body;
+  assert.equal(pub2.contact.email, 'hello@example.com');
+  assert.equal(pub2.terms.body, '## A\n\ntext\n\n- one');
+  assert.equal(pub2.privacy, null);
+});
+
+test('FAQs: seeded once from defaults, CRUD, reorder, published filter, no re-seed after delete all', async () => {
+  const first = (await api.get('/api/admin/faqs').set(auth())).body.items;
+  assert.equal(first.length, 21); // 22 on the website minus the hidden Pet Passport item
+  assert.ok(!first.some((f) => /Passport/.test(f.question)));
+  assert.ok(first.some((f) => f.answer.includes('petsontherunway@yahoo.com')));
+  assert.deepEqual(first.map((f) => f.order), first.map((_, i) => i));
+  assert.equal((await api.get('/api/admin/faqs').set(auth())).body.items.length, 21);
+  const pub = (await api.get('/api/content')).body;
+  assert.equal(pub.faqs.length, 21);
+  assert.deepEqual(Object.keys(pub.faqs[0]).sort(), ['answer', 'id', 'question']);
+
+  const bad = await api.post('/api/admin/faqs').set(auth()).send({ question: '', answer: 'x'.repeat(3001) });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.errors.question && bad.body.errors.answer);
+
+  const made = await api.post('/api/admin/faqs').set(auth()).send({ question: 'New Q?', answer: 'New A', published: false });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.order, 21);
+  assert.equal((await api.get('/api/content')).body.faqs.length, 21); // unpublished hidden
+
+  const up = await api.patch(`/api/admin/faqs/${made.body.id}`).set(auth()).send({ published: true, answer: 'Changed' });
+  assert.equal(up.body.answer, 'Changed');
+  assert.equal(up.body.question, 'New Q?');
+  assert.equal((await api.get('/api/content')).body.faqs.length, 22);
+  assert.equal((await api.patch(`/api/admin/faqs/${made.body.id}`).set(auth()).send({ question: '' })).status, 400);
+  assert.equal((await api.patch('/api/admin/faqs/not-an-id').set(auth()).send({})).status, 404);
+
+  const ids = (await api.get('/api/admin/faqs').set(auth())).body.items.map((f) => f.id).reverse();
+  const re = await api.post('/api/admin/faqs/reorder').set(auth()).send({ ids });
+  assert.equal(re.status, 200);
+  assert.equal(re.body.items[0].id, ids[0]);
+  assert.equal((await api.post('/api/admin/faqs/reorder').set(auth()).send({ ids: ['x'] })).status, 400);
+  assert.equal((await api.get('/api/content')).body.faqs[0].id, ids[0]);
+
+  for (const id of ids) assert.equal((await api.delete(`/api/admin/faqs/${id}`).set(auth())).status, 200);
+  assert.equal((await api.delete(`/api/admin/faqs/${ids[0]}`).set(auth())).status, 404);
+  assert.equal((await api.get('/api/admin/faqs').set(auth())).body.items.length, 0); // not re-seeded
+  assert.deepEqual((await api.get('/api/content')).body.faqs, []);
+});
+
+test('reviews: CRUD, photo validation, published filtering, public photo headers', async () => {
+  const bad = await api.post('/api/admin/reviews').set(auth()).send({ firstName: '', text: 'x'.repeat(1501), petName: 'p'.repeat(61) });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.errors.firstName && bad.body.errors.text && bad.body.errors.petName);
+
+  const badPhoto = await api.post('/api/admin/reviews').set(auth()).send({ firstName: 'Amy', text: 'Great', photo: 'data:image/jpeg;base64,AAAA' });
+  assert.equal(badPhoto.status, 400);
+  assert.ok(badPhoto.body.errors.photo);
+  const svg = await api.post('/api/admin/reviews').set(auth()).send({ firstName: 'Amy', text: 'Great', photo: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' });
+  assert.equal(svg.status, 400);
+  const big = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(700 * 1024)]).toString('base64');
+  assert.equal((await api.post('/api/admin/reviews').set(auth()).send({ firstName: 'Amy', text: 'Great', photo: big })).status, 400);
+
+  const r1 = await api.post('/api/admin/reviews').set(auth()).send({ firstName: 'Amy', petName: 'Rex', text: 'Wonderful <b>trip</b>', photo: TINY_JPEG });
+  assert.equal(r1.status, 201);
+  assert.equal(r1.body.published, true);
+  assert.equal(r1.body.photoUrl, `/reviews/${r1.body.id}/photo`);
+  assert.equal(r1.body.photo, undefined);
+  const r2 = await api.post('/api/admin/reviews').set(auth()).send({ firstName: 'Bob', text: 'Nice', published: false });
+  assert.equal(r2.body.photoUrl, null);
+
+  const adminList = (await api.get('/api/admin/reviews').set(auth())).body.items;
+  assert.equal(adminList.length, 2);
+  const pub = (await api.get('/api/content')).body.reviews;
+  assert.equal(pub.length, 1);
+  assert.deepEqual(pub[0], { id: r1.body.id, firstName: 'Amy', petName: 'Rex', text: 'Wonderful <b>trip</b>', photoUrl: `/reviews/${r1.body.id}/photo` });
+
+  const img = await api.get(`/api/reviews/${r1.body.id}/photo`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers['content-type'], 'image/jpeg');
+  assert.equal(img.headers['x-content-type-options'], 'nosniff');
+  assert.match(img.headers['cache-control'], /public, max-age=\d+/);
+  assert.equal((await api.get(`/api/reviews/${r2.body.id}/photo`)).status, 404);
+  assert.equal((await api.get('/api/reviews/not-an-id/photo')).status, 404);
+
+  // unpublish hides the public photo, admin can still load it
+  await api.patch(`/api/admin/reviews/${r1.body.id}`).set(auth()).send({ published: false });
+  assert.equal((await api.get(`/api/reviews/${r1.body.id}/photo`)).status, 404);
+  assert.equal((await api.get(`/api/admin/reviews/${r1.body.id}/photo`).set(auth())).status, 200);
+  assert.equal((await api.get('/api/content')).body.reviews.length, 0);
+
+  // omitted photo keeps it; null removes it
+  const keep = await api.patch(`/api/admin/reviews/${r1.body.id}`).set(auth()).send({ text: 'Edited', published: true });
+  assert.equal(keep.body.text, 'Edited');
+  assert.equal(keep.body.photoUrl, `/reviews/${r1.body.id}/photo`);
+  assert.equal((await api.patch(`/api/admin/reviews/${r1.body.id}`).set(auth()).send({ photo: 'junk' })).status, 400);
+  const rm = await api.patch(`/api/admin/reviews/${r1.body.id}`).set(auth()).send({ photo: null });
+  assert.equal(rm.body.photoUrl, null);
+  assert.equal((await api.get(`/api/reviews/${r1.body.id}/photo`)).status, 404);
+  const swap = await api.patch(`/api/admin/reviews/${r1.body.id}`).set(auth()).send({ photo: TINY_JPEG });
+  assert.ok(swap.body.photoUrl);
+
+  assert.equal((await api.delete(`/api/admin/reviews/${r2.body.id}`).set(auth())).status, 200);
+  assert.equal((await api.delete(`/api/admin/reviews/${r2.body.id}`).set(auth())).status, 404);
+  assert.equal((await api.get('/api/admin/reviews').set(auth())).body.items.length, 1);
+});
+
+test('change-password validates, checks the current password, and rate limits failures', async () => {
+  const bad = await api.post('/api/admin/change-password').set(auth()).send({ currentPassword: 'wrong-one', newPassword: 'AnotherPass123' });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.errors.currentPassword);
+  const short = await api.post('/api/admin/change-password').set(auth()).send({ currentPassword: 'Passw0rd!!', newPassword: 'short' });
+  assert.equal(short.status, 400);
+  assert.ok(short.body.errors.newPassword);
+  const same = await api.post('/api/admin/change-password').set(auth()).send({ currentPassword: 'Passw0rd!!', newPassword: 'Passw0rd!!' });
+  assert.equal(same.status, 400);
+  assert.ok(same.body.errors.newPassword);
+
+  const ok = await api.post('/api/admin/change-password').set(auth()).send({ currentPassword: 'Passw0rd!!', newPassword: 'BrandNewPass99' });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.body.message);
+  const stored = await Admin.findOne({ email: 'admin@test.com' });
+  assert.ok(await bcrypt.compare('BrandNewPass99', stored.passwordHash));
+  assert.equal((await api.post('/api/admin/login').send({ email: 'admin@test.com', password: 'Passw0rd!!' })).status, 401);
+  assert.equal((await api.post('/api/admin/login').send({ email: 'admin@test.com', password: 'BrandNewPass99' })).status, 200);
+
+  const limited = request(createApp({ publicMax: 10, loginMax: 3 }));
+  let last;
+  for (let i = 0; i < 4; i++) last = await limited.post('/api/admin/change-password').set(auth()).send({ currentPassword: 'nope', newPassword: 'AnotherPass123' });
+  assert.equal(last.status, 429);
 });

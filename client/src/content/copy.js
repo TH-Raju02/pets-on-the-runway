@@ -1,5 +1,5 @@
 // Client-supplied wording (docs/design-brief.md). Use as written.
-export const EMAIL = 'petontherunway@yahoo.com';
+export const EMAIL = 'petsontherunway@yahoo.com';
 
 export const STANDBY_DISCLAIMER =
   'Our flight nannies may travel using airline standby benefits. Flight availability, departure times, arrival times, and delivery schedules can change. Submitting a booking request does not guarantee a confirmed flight or delivery time. Customers and breeders must understand that schedules may change because of standby travel and airline delays.';
@@ -38,3 +38,8 @@ export const NAV = [
   { href: '/flight-nanny-application', label: 'Flight Nannies' },
   { href: '/contact', label: 'Contact' },
 ];
+
+export const CARRIER_PROVIDED =
+  'Pets on the Runway will provide a travel carrier that meets applicable airline requirements for eligible pets weighing up to 30 lbs.';
+export const WEIGHT_POLICY =
+  'We currently accept pets weighing 30 lbs and under. Pets over 30 lbs may be considered only if they qualify as a service animal and meet applicable airline and transportation requirements.';

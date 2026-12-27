@@ -142,6 +142,13 @@ export default function BookingDetail() {
               </span>
               <span>Born {fmtDate(p.dateOfBirth)}</span>
               <span>{p.weightLbs} lbs</span>
+              <span>Service animal: <strong>{p.serviceAnimal ? 'Yes' : 'No'}</strong></span>
+              {Number(p.weightLbs) > 30 && (
+                <span className={`chip weight-flag ${p.serviceAnimal ? 'ok' : 'warn'}`} role="note">
+                  {p.serviceAnimal ? 'Service animal (over 30 lbs)' : 'Over 30 lbs'}
+                </span>
+              )}
+              {p.serviceAnimal && !(Number(p.weightLbs) > 30) && <span className="chip weight-flag ok">Service animal</span>}
             </div>
           ))}
         </div>

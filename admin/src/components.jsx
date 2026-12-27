@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
 import { STATUS_COLORS } from './constants.js';
 import { apiBlob, downloadCsv } from './api.js';
 
@@ -81,6 +82,102 @@ export function useFetch(fn, deps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
   return { ...state, reload: () => setTick((t) => t + 1) };
+}
+
+/**
+ * Like useFetch, but refreshes silently every `ms` (paused while the tab is hidden).
+ * Silent refreshes never flip `loading` and never replace data with an error.
+ */
+export function useLiveFetch(fn, deps, ms = 30000) {
+  const [state, setState] = useState({ data: null, loading: true, error: null, updatedAt: null, refreshing: false });
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
+  const gen = useRef(0);
+
+  const run = useCallback((silent) => {
+    const my = ++gen.current;
+    setState((s) => (silent ? { ...s, refreshing: true } : { data: null, loading: true, error: null, updatedAt: null, refreshing: false }));
+    return fnRef.current()
+      .then((data) => {
+        if (my === gen.current) setState({ data, loading: false, error: null, updatedAt: Date.now(), refreshing: false });
+      })
+      .catch((error) => {
+        if (my !== gen.current) return;
+        setState((s) => (silent && s.data ? { ...s, refreshing: false, staleError: error } : { data: null, loading: false, error, updatedAt: null, refreshing: false }));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    run(false);
+    return () => { gen.current += 1; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible') run(true); };
+    const id = setInterval(tick, ms);
+    const onVis = () => { if (document.visibilityState === 'visible') run(true); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
+  }, [run, ms]);
+
+  return { ...state, reload: () => run(false), refresh: () => run(true) };
+}
+
+export function LiveStatus({ updatedAt, refreshing, onRefresh, failed }) {
+  const [, setNow] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setNow((n) => n + 1), 5000);
+    return () => clearInterval(id);
+  }, []);
+  let text = 'Loading…';
+  if (updatedAt) {
+    const s = Math.round((Date.now() - updatedAt) / 1000);
+    text = s < 10 ? 'Updated just now' : s < 60 ? `Updated ${Math.floor(s / 10) * 10}s ago` : `Updated ${Math.floor(s / 60)} min ago`;
+  }
+  return (
+    <span className="live-status">
+      <span className="muted" role="status" aria-live="off">{failed ? 'Could not refresh, showing last data. ' : ''}{text}</span>
+      <button className="btn small" onClick={onRefresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+    </span>
+  );
+}
+
+/** Warn on tab close and on in-app navigation while `dirty`. Needs a data router. */
+export function useUnsavedWarning(dirty) {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state === 'blocked') {
+      if (window.confirm('You have unsaved changes. Leave this page and lose them?')) blocker.proceed();
+      else blocker.reset();
+    }
+  }, [blocker]);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const h = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [dirty]);
+}
+
+// Review photos need the token for unpublished items, so load as blobs.
+export function ReviewPhoto({ url, name, size = 120 }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let off = false, obj;
+    setSrc(null);
+    if (!url) return undefined;
+    const id = /\/reviews\/([^/]+)\/photo/.exec(url)?.[1];
+    if (!id) return undefined;
+    apiBlob(`/admin/reviews/${id}/photo`).then((r) => r.blob()).then((b) => { if (!off) { obj = URL.createObjectURL(b); setSrc(obj); } }).catch(() => {});
+    return () => { off = true; if (obj) URL.revokeObjectURL(obj); };
+  }, [url]);
+  const box = { width: size, height: size, borderRadius: 12, flexShrink: 0 };
+  if (!url) return <div style={{ ...box, background: '#e8eef4', display: 'grid', placeItems: 'center', color: '#5b6f80', fontSize: '.8rem' }}>No photo</div>;
+  return src
+    ? <img src={src} alt={`Photo of ${name || 'pet'}`} style={{ ...box, objectFit: 'cover' }} />
+    : <div style={{ ...box, background: '#e8eef4' }} aria-label="Loading photo" />;
 }
 
 export function Field({ label, children, wide }) {

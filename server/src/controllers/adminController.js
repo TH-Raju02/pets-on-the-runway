@@ -30,6 +30,26 @@ export async function login(req, res) {
 
 export const me = (req, res) => res.json({ admin: req.admin.toJSON() });
 
+export async function changePassword(req, res) {
+  const v = new Validator(req.body);
+  const b = v.body;
+  const current = typeof b.currentPassword === 'string' ? b.currentPassword : '';
+  const next = typeof b.newPassword === 'string' ? b.newPassword : '';
+  if (!current) v.fail('currentPassword', 'Current password is required');
+  if (!next) v.fail('newPassword', 'New password is required');
+  else if (next.length < 10) v.fail('newPassword', 'New password must be at least 10 characters');
+  else if (Buffer.byteLength(next) > 72) v.fail('newPassword', 'New password must be at most 72 bytes');
+  else if (next === current) v.fail('newPassword', 'New password must be different from the current password');
+  v.done();
+  const admin = await Admin.findById(req.admin._id);
+  if (!admin || !(await bcrypt.compare(current, admin.passwordHash))) {
+    throw new HttpError(400, 'Validation failed', { currentPassword: 'Current password is incorrect' });
+  }
+  admin.passwordHash = await bcrypt.hash(next, 12);
+  await admin.save();
+  res.json({ message: 'Password changed' });
+}
+
 const safeId = (id) => {
   if (!mongoose.isValidObjectId(id)) throw new HttpError(404, 'Not found');
   return id;
@@ -128,6 +148,7 @@ export async function exportBookingsCsv(req, res) {
     { header: 'Email', value: (b) => b.customer.email },
     { header: 'Phone', value: (b) => b.customer.phone },
     { header: 'Pets', value: (b) => b.pets.map((p) => `${p.name} (${p.animalType}${p.breed ? `, ${p.breed}` : ''}, ${p.weightLbs} lbs)`).join('; ') },
+    { header: 'Service animal', value: (b) => b.pets.map((p) => `${p.name}: ${p.serviceAnimal ? 'Yes' : 'No'}`).join('; ') },
     { header: 'Pickup', value: (b) => `${b.pickup.airport}, ${b.pickup.city}` },
     { header: 'Drop-off', value: (b) => `${b.dropoff.airport}, ${b.dropoff.city}` },
     { header: 'Travel date', value: (b) => day(b.preferredTravelDate) },

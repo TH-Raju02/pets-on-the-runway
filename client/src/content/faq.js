@@ -77,7 +77,7 @@ export const faqs = [
   },
   {
     q: 'How can I contact Pets on the Runway?',
-    a: 'You can reach us through our website\u2019s contact form or email us at petontherunway@yahoo.com.',
+    a: 'You can reach us through our website\u2019s contact form or email us at petsontherunway@yahoo.com.',
   },
   {
     q: 'How does payment work?',
