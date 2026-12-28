@@ -1,31 +1,72 @@
 <!doctype html><meta charset="utf-8"><style>
-*{box-sizing:border-box}body{margin:0;background:#dfe9f2;font-family:Segoe UI,Arial,sans-serif;color:#0F2A43;display:flex;gap:28px;padding:28px;justify-content:center}
-.page{width:520px;height:740px;background:#fff;border-radius:18px;box-shadow:0 12px 30px rgba(15,42,67,.25);overflow:hidden;position:relative;display:flex;flex-direction:column}
-.cover{background:linear-gradient(160deg,#0F2A43,#1d5d8f);color:#fff;align-items:center;justify-content:center;text-align:center;padding:40px}
-.cover img{width:150px;border-radius:24px;background:#FFF8EC;padding:8px}
-.cover h1{font-size:30px;letter-spacing:3px;margin:28px 0 6px}.cover p{margin:0;opacity:.85;letter-spacing:2px;font-size:13px}
-.cover .gold{margin-top:36px;border:2px solid #F2994A;color:#F2994A;border-radius:50%;width:84px;height:84px;display:grid;place-items:center;font-size:36px}
-.band{background:#2E9BDA;color:#fff;padding:16px 26px;display:flex;justify-content:space-between;align-items:center}
-.band b{letter-spacing:2px;font-size:15px}.band span{font-size:12px;opacity:.9}
-.body{padding:22px 26px;flex:1}
-.top{display:flex;gap:20px}.top img{width:190px;height:230px;object-fit:cover;border-radius:12px;border:3px solid #E8F4FC}
-dl{margin:0;display:grid;grid-template-columns:1fr;gap:9px;flex:1}
-dt{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#5b7a93}dd{margin:0;font-size:16px;font-weight:600}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:20px;padding-top:16px;border-top:1px dashed #b9cfe0}
-.stamp{margin-top:18px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;color:#5b7a93}
-.badge{border:2px solid #2e9b5b;color:#2e9b5b;border-radius:8px;padding:6px 12px;font-weight:700;transform:rotate(-4deg);font-size:13px}
-.mrz{background:#F3F7FA;font-family:Consolas,monospace;font-size:12px;letter-spacing:2px;padding:12px 26px;color:#35506a}
-.sample{position:absolute;top:70px;right:-40px;background:#F2994A;color:#fff;font-weight:700;padding:4px 50px;transform:rotate(35deg);font-size:12px;letter-spacing:2px}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe9f2;font-family:Segoe UI,Arial,sans-serif;color:#0F2A43;display:flex;gap:28px;padding:28px;justify-content:center}
+.page{width:520px;height:760px;background:#fff;border-radius:16px;box-shadow:0 14px 34px rgba(15,42,67,.28);overflow:hidden;position:relative;display:flex;flex-direction:column}
+/* security pattern */
+.guil{position:absolute;inset:0;opacity:.07;background:repeating-radial-gradient(circle at 20% 30%,#2E9BDA 0 1px,transparent 1px 7px),repeating-radial-gradient(circle at 80% 70%,#0F2A43 0 1px,transparent 1px 9px);pointer-events:none}
+.cover{background:linear-gradient(160deg,#0b2339,#1d5d8f);color:#fff;align-items:center;justify-content:center;text-align:center;padding:40px}
+.cover .guil{opacity:.13;filter:invert(1)}
+.cover .frame{position:absolute;inset:16px;border:1.5px solid rgba(242,153,74,.7);border-radius:10px;pointer-events:none}
+.cover .frame:after{content:"";position:absolute;inset:6px;border:1px solid rgba(255,255,255,.25);border-radius:6px}
+.cover img{width:150px;border-radius:24px;background:#FFF8EC;padding:8px;position:relative}
+.cover h1{font-size:30px;letter-spacing:4px;margin:26px 0 6px;position:relative}
+.cover p{margin:0;opacity:.85;letter-spacing:3px;font-size:12px;position:relative}
+.seal{margin-top:34px;border:2px solid #F2994A;color:#F2994A;border-radius:50%;width:92px;height:92px;display:grid;place-items:center;font-size:38px;position:relative;box-shadow:0 0 0 5px rgba(242,153,74,.18)}
+.cover .no{margin-top:30px;font-family:Consolas,monospace;letter-spacing:3px;font-size:13px;opacity:.95}
+.band{background:linear-gradient(90deg,#1d7fbd,#2E9BDA);color:#fff;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;position:relative}
+.band b{letter-spacing:2.5px;font-size:14px}.band span{font-family:Consolas,monospace;font-size:12px}
+.perf{height:8px;background:radial-gradient(circle,#dfe9f2 3px,transparent 3.5px) 0 0/14px 8px repeat-x}
+.body{padding:16px 24px 8px;flex:1;position:relative;display:flex;flex-direction:column}
+.top{display:flex;gap:16px}
+.photo{position:relative;width:150px;height:186px;flex:none}
+.photo img{width:150px;height:186px;object-fit:cover;border-radius:10px;border:3px solid #E8F4FC}
+.photo i{position:absolute;right:-8px;bottom:-8px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#bfe3f7 40%,#7cc0ea);border:2px solid #2E9BDA;display:grid;place-items:center;font-style:normal;font-size:16px}
+dl.f{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;flex:1;align-content:start}
+dt{font-size:8.5px;text-transform:uppercase;letter-spacing:1.1px;color:#5b7a93}
+dd{margin:0;font-size:13.5px;font-weight:600;line-height:1.2}
+.wide{grid-column:1/3}
+.sec{margin-top:12px;padding-top:10px;border-top:1px dashed #b9cfe0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 14px}
+.row2{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px;gap:14px}
+.usda{font-size:10.5px;line-height:1.35;color:#35506a;flex:1;border-left:3px solid #F2994A;padding-left:9px}
+.verify{display:flex;gap:9px;align-items:center}
+.verify svg{width:70px;height:70px}
+.verify small{font-size:8.5px;text-transform:uppercase;letter-spacing:1px;color:#5b7a93;display:block;max-width:70px}
+.stampbox{position:relative;height:120px;margin-top:6px;border-top:1px dashed #b9cfe0}
+.badge{position:absolute;left:34px;top:26px;border:3px solid #2e9b5b;color:#2e9b5b;border-radius:10px;padding:9px 18px;font-weight:800;transform:rotate(-7deg);font-size:19px;letter-spacing:1.5px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 2px rgba(46,155,91,.25)}
+.badge small{display:block;font-size:10px;font-weight:600;letter-spacing:.6px}
+.disc{margin:10px 24px 0;font-size:8.5px;line-height:1.35;color:#5b7a93;text-align:center}
+.mrz{background:#F3F7FA;font-family:Consolas,monospace;font-size:11.5px;letter-spacing:1.8px;padding:8px 24px;color:#35506a;line-height:1.5;margin-top:8px}
+.sample{position:absolute;top:62px;right:-44px;background:#F2994A;color:#fff;font-weight:700;padding:4px 52px;transform:rotate(35deg);font-size:11px;letter-spacing:2px;z-index:5}
 </style>
-<div class="page cover"><img src="logo.png"><h1>PET TRAVELER<br>PASSPORT</h1><p>PETS ON THE RUNWAY</p><div class="gold">✈</div><p style="margin-top:36px;font-size:11px">SAMPLE DESIGN FOR REVIEW</p></div>
-<div class="page"><div class="sample">SAMPLE</div>
-<div class="band"><b>PET TRAVELER PASSPORT</b><span>No. POR-7K3Q9X-1</span></div>
-<div class="body"><div class="top"><img src="pet.jpg"><dl>
-<div><dt>Pet name</dt><dd>Biscuit</dd></div><div><dt>Animal / Breed</dt><dd>Dog · Golden Retriever</dd></div>
-<div><dt>Date of birth</dt><dd>14 Mar 2025</dd></div><div><dt>Weight</dt><dd>24 lbs</dd></div><div><dt>Owner</dt><dd>Jane Doe</dd></div></dl></div>
-<div class="grid">
-<div><dt>Booking reference</dt><dd>POR-7K3Q9X</dd></div><div><dt>Transportation</dt><dd>Air · Confirmed Ticket</dd></div>
-<div><dt>From</dt><dd>LAX, Los Angeles</dd></div><div><dt>To</dt><dd>JFK, New York</dd></div>
-<div><dt>Travel date</dt><dd>12 Feb 2027</dd></div><div><dt>Flight nanny</dt><dd>Assigned by Pets on the Runway</dd></div></div>
-<div class="stamp"><div>Issued 05 Feb 2027<br>Pets on the Runway LLC</div><div class="badge">DEPOSIT VERIFIED ✓</div></div></div>
-<div class="mrz">POR&lt;7K3Q9X&lt;1&lt;&lt;BISCUIT&lt;&lt;DOG&lt;&lt;GOLDEN</div></div>
+
+<div class="page cover"><div class="guil"></div><div class="frame"></div>
+<img src="logo.png"><h1>PET TRAVELER<br>PASSPORT</h1><p>PETS ON THE RUNWAY</p><div class="seal">✈</div>
+<div class="no">No. POR-7K3Q9X-1</div><p style="margin-top:30px;font-size:10px">SAMPLE DESIGN FOR REVIEW</p></div>
+
+<div class="page"><div class="guil"></div><div class="sample">SAMPLE</div>
+<div class="band"><b>PET TRAVELER PASSPORT</b><span>No. POR-7K3Q9X-1</span></div><div class="perf"></div>
+<div class="body">
+ <div class="top">
+  <div class="photo"><img src="pet.jpg"><i>✈</i></div>
+  <dl class="f">
+   <div><dt>Pet name</dt><dd>Biscuit</dd></div><div><dt>Passport no.</dt><dd>POR-7K3Q9X-1</dd></div>
+   <div><dt>Animal</dt><dd>Dog</dd></div><div><dt>Breed</dt><dd>Golden Retriever</dd></div>
+   <div><dt>Sex</dt><dd>Female</dd></div><div><dt>Color</dt><dd>Golden</dd></div>
+   <div><dt>Date of birth</dt><dd>14 Mar 2025</dd></div><div><dt>Weight</dt><dd>24 lbs</dd></div>
+   <div class="wide"><dt>Microchip no.</dt><dd>985 112 004 551 233</dd></div>
+   <div class="wide"><dt>Owner</dt><dd>Jane Doe</dd></div>
+  </dl>
+ </div>
+ <div class="sec">
+  <div><dt>Booking reference</dt><dd>POR-7K3Q9X</dd></div><div><dt>Transportation</dt><dd>Air · Confirmed Ticket</dd></div><div><dt>Travel date</dt><dd>12 Feb 2027</dd></div>
+  <div><dt>From</dt><dd>LAX, Los Angeles</dd></div><div><dt>To</dt><dd>JFK, New York</dd></div><div><dt>Flight nanny</dt><dd>Maria Lopez</dd></div>
+ </div>
+ <div class="row2">
+  <div class="usda"><b>USDA-licensed flight nanny</b><br>License / credential no.: [wording to be finalized]<br>Issued 05 Feb 2027 · Pets on the Runway LLC</div>
+  <div class="verify"><small>Scan to verify this passport</small><img src="qr.svg" width="70" height="70"></div>
+ </div>
+ <div class="stampbox"><div style="position:absolute;right:6px;top:34px;font-size:9px;color:#5b7a93;text-align:right;line-height:1.5">Passport issued after<br>manual deposit verification<br>by Pets on the Runway</div><div class="badge">DEPOSIT VERIFIED ✓<small>Verified 05 Feb 2027</small></div></div>
+</div>
+<p class="disc">This is a Pets on the Runway identification and transportation record. It is not a replacement for official travel or veterinary documents.</p>
+<div class="mrz">P&lt;POR&lt;&lt;BISCUIT&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br>POR7K3Q9X1&lt;DOG&lt;F&lt;GOLDEN&lt;270212&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;0</div>
+</div>
