@@ -18,6 +18,9 @@ const bookingSchema = new mongoose.Schema({
     breed: { type: String, default: '' },
     weightLbs: { type: Number, required: true },
     serviceAnimal: { type: Boolean, default: false },
+    sex: { type: String, enum: ['', 'Male', 'Female', 'Unknown'], default: '' },
+    color: { type: String, default: '' },
+    microchipNumber: { type: String, default: '' },
     photoUrl: { type: String, default: null },
   }, { _id: false })],
   carrier: {

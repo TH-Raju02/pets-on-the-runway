@@ -45,6 +45,13 @@ export async function createBooking(req, res) {
         breed: v.str(o, 'breed', { path: k('breed'), label: 'Breed', required: false, max: 120 }),
         weightLbs,
         serviceAnimal,
+        sex: v.oneOf(o, 'sex', ['Male', 'Female', 'Unknown'], { path: k('sex'), label: 'Sex', required: false }) || '',
+        color: v.str(o, 'color', { path: k('color'), label: 'Color', required: false, max: 60 }),
+        microchipNumber: (() => {
+          const m = v.str(o, 'microchipNumber', { path: k('microchipNumber'), label: 'Microchip number', required: false, max: 40 });
+          if (m && !/^[A-Za-z0-9][A-Za-z0-9 -]*$/.test(m)) v.fail(k('microchipNumber'), 'Microchip number can only contain letters, numbers, spaces and dashes');
+          return m;
+        })(),
         photoUrl: null,
         _photo: parsePhoto(v, o.photo, k('photo')),
       };

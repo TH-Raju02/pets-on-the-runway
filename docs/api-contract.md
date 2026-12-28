@@ -174,6 +174,9 @@ Response `201`: `{ "message": "Message received" }`. Stored in a `contactmessage
 - `pets[].serviceAnimal` (boolean, default false) is stored and returned. If `weightLbs > 30` and `serviceAnimal !== true`, the API returns 400 with `errors["pets.N.serviceAnimal"] = "Pets over 30 lbs can be considered only if they qualify as a service animal"`.
 - `POST /bookings` 201 response also carries `confirmationEmail: boolean`: true only when outgoing email is configured on the server (so the website can say honestly whether a confirmation email is on its way).
 
+### Pets: optional passport details
+- `pets[].sex` (`"Male"`, `"Female"`, `"Unknown"` or empty), `pets[].color` (max 60 chars) and `pets[].microchipNumber` (max 40 chars; letters, digits, spaces and dashes only) are all optional, stored and returned, and added to the bookings CSV. Error keys: `pets.N.sex`, `pets.N.color`, `pets.N.microchipNumber`.
+
 ### Public content (no auth)
 - `GET /content` ->
   `{ contact: {email, phone, address, hours} | null, privacy: {title, body, updatedAt} | null, terms: {title, body, updatedAt} | null, faqs: [{id, question, answer}] | null, reviews: [{id, firstName, petName, text, photoUrl}] }`

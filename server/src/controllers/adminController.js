@@ -148,6 +148,8 @@ export async function exportBookingsCsv(req, res) {
     { header: 'Email', value: (b) => b.customer.email },
     { header: 'Phone', value: (b) => b.customer.phone },
     { header: 'Pets', value: (b) => b.pets.map((p) => `${p.name} (${p.animalType}${p.breed ? `, ${p.breed}` : ''}, ${p.weightLbs} lbs)`).join('; ') },
+    { header: 'Sex / color', value: (b) => b.pets.map((p) => `${p.name}: ${[p.sex, p.color].filter(Boolean).join(' / ') || '-'}`).join('; ') },
+    { header: 'Microchip', value: (b) => b.pets.map((p) => `${p.name}: ${p.microchipNumber || '-'}`).join('; ') },
     { header: 'Service animal', value: (b) => b.pets.map((p) => `${p.name}: ${p.serviceAnimal ? 'Yes' : 'No'}`).join('; ') },
     { header: 'Pickup', value: (b) => `${b.pickup.airport}, ${b.pickup.city}` },
     { header: 'Drop-off', value: (b) => `${b.dropoff.airport}, ${b.dropoff.city}` },

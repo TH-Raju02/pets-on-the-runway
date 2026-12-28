@@ -142,6 +142,8 @@ export default function BookingDetail() {
               </span>
               <span>Born {fmtDate(p.dateOfBirth)}</span>
               <span>{p.weightLbs} lbs</span>
+              {(p.sex || p.color) && <span>{[p.sex, p.color].filter(Boolean).join(' · ')}</span>}
+              {p.microchipNumber && <span>Microchip: <strong>{p.microchipNumber}</strong></span>}
               <span>Service animal: <strong>{p.serviceAnimal ? 'Yes' : 'No'}</strong></span>
               {Number(p.weightLbs) > 30 && (
                 <span className={`chip weight-flag ${p.serviceAnimal ? 'ok' : 'warn'}`} role="note">

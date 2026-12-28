@@ -448,3 +448,28 @@ test('change-password validates, checks the current password, and rate limits fa
   for (let i = 0; i < 4; i++) last = await limited.post('/api/admin/change-password').set(auth()).send({ currentPassword: 'nope', newPassword: 'AnotherPass123' });
   assert.equal(last.status, 429);
 });
+
+test('optional pet details (sex, color, microchip) are saved, validated and exported', async () => {
+  const body = validBooking();
+  Object.assign(body.pets[0], { sex: 'Female', color: 'Golden', microchipNumber: '985 112 004 551 233' });
+  const res = await api.post('/api/bookings').send(body);
+  assert.equal(res.status, 201);
+  const list = await api.get(`/api/admin/bookings?search=${res.body.reference}`).set(auth());
+  const pet = list.body.items[0].pets[0];
+  assert.equal(pet.sex, 'Female');
+  assert.equal(pet.color, 'Golden');
+  assert.equal(pet.microchipNumber, '985 112 004 551 233');
+
+  const plain = await api.post('/api/bookings').send(validBooking());
+  assert.equal(plain.status, 201); // all three stay optional
+
+  const bad = validBooking();
+  Object.assign(bad.pets[0], { sex: 'Robot', microchipNumber: '<script>' });
+  const r2 = await api.post('/api/bookings').send(bad);
+  assert.equal(r2.status, 400);
+  assert.ok(r2.body.errors['pets.0.sex'] && r2.body.errors['pets.0.microchipNumber']);
+
+  const csv = (await api.get('/api/admin/bookings/export.csv').set(auth())).text;
+  assert.match(csv, /Microchip/);
+  assert.ok(csv.includes('985 112 004 551 233'));
+});

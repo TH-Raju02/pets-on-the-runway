@@ -10,7 +10,7 @@ import {
 } from '@/content/copy';
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const newPet = () => ({ name: '', dateOfBirth: '', animalType: '', breed: '', weightLbs: '', photo: '', serviceAnimal: false });
+const newPet = () => ({ name: '', dateOfBirth: '', animalType: '', breed: '', weightLbs: '', photo: '', serviceAnimal: false, sex: '', color: '', microchipNumber: '' });
 
 // Shrink a chosen photo in the browser (max 900px, JPEG) so uploads stay small and fast on mobile.
 function shrinkImage(file, max = 900) {
@@ -117,6 +117,9 @@ function build(v) {
       name: p.name.trim(), dateOfBirth: p.dateOfBirth, animalType: p.animalType,
       breed: p.breed.trim(), weightLbs: Number(p.weightLbs),
       serviceAnimal: Number(p.weightLbs) > 30 ? !!p.serviceAnimal : false,
+      ...(p.sex ? { sex: p.sex } : {}),
+      ...(!isBlank(p.color) ? { color: p.color.trim() } : {}),
+      ...(!isBlank(p.microchipNumber) ? { microchipNumber: p.microchipNumber.trim() } : {}),
       ...(p.photo ? { photo: p.photo } : {}),
     })),
     pickup: { airport: v.pickupAirport.trim(), city: v.pickupCity.trim() },
@@ -140,8 +143,8 @@ function mapServerErrors(errs) {
   const out = {};
   Object.entries(errs || {}).forEach(([k, msg]) => {
     let m;
-    if ((m = k.match(/^pets\.(\d+)\.(name|dateOfBirth|animalType|breed|weightLbs|photo|serviceAnimal)$/))) {
-      const key = { name: 'name', dateOfBirth: 'dob', animalType: 'type', breed: 'breed', weightLbs: 'weight', photo: 'photo', serviceAnimal: 'service' }[m[2]];
+    if ((m = k.match(/^pets\.(\d+)\.(name|dateOfBirth|animalType|breed|weightLbs|photo|serviceAnimal|sex|color|microchipNumber)$/))) {
+      const key = { name: 'name', dateOfBirth: 'dob', animalType: 'type', breed: 'breed', weightLbs: 'weight', photo: 'photo', serviceAnimal: 'service', sex: 'sex', color: 'color', microchipNumber: 'chip' }[m[2]];
       out[`pet${m[1]}${key}`] = msg;
     } else if (k.startsWith('customer.')) out[k.split('.')[1]] = msg;
     else if (k === 'pickup.airport') out.pickupAirport = msg;
@@ -222,6 +225,11 @@ export default function BookingForm() {
               <Select id={`pet${i}type`} label="Animal type" required placeholder="Select…" options={['Dog', 'Cat', 'Other']} value={p.animalType} onChange={setPet(i, 'animalType')} error={err(`pet${i}type`)} />
               <Input id={`pet${i}breed`} label="Breed" required hint={p.animalType === 'Other' ? 'Tell us the type of animal and breed' : undefined} value={p.breed} onChange={setPet(i, 'breed')} error={err(`pet${i}breed`)} />
               <Input id={`pet${i}weight`} type="number" inputMode="decimal" step="0.1" min="0.1" max="300" label="Weight (lbs)" required hint="30 lbs and under. Over 30 lbs only for service animals." value={p.weightLbs} onChange={setPet(i, 'weightLbs')} error={err(`pet${i}weight`)} />
+            </div>
+            <div className="row c3">
+              <Select id={`pet${i}sex`} label="Sex (optional)" placeholder="Select…" options={['Male', 'Female', 'Unknown']} value={p.sex} onChange={setPet(i, 'sex')} error={err(`pet${i}sex`)} />
+              <Input id={`pet${i}color`} label="Color (optional)" value={p.color} onChange={setPet(i, 'color')} error={err(`pet${i}color`)} />
+              <Input id={`pet${i}chip`} label="Microchip number (optional)" hint="If your pet is microchipped" value={p.microchipNumber} onChange={setPet(i, 'microchipNumber')} error={err(`pet${i}chip`)} />
             </div>
             {Number(p.weightLbs) > 30 && (
               <div className="weight-warn" role="note">
