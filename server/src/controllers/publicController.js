@@ -7,6 +7,7 @@ import { Validator } from '../utils/validate.js';
 import { parsePhoto } from '../utils/image.js';
 import { createWithReference, randomReference } from '../utils/reference.js';
 import { TRANSPORT_METHODS, FLIGHT_OPTIONS, ANIMAL_TYPES } from '../config/constants.js';
+import { HttpError } from '../utils/httpError.js';
 import * as mail from '../services/emailService.js';
 
 const MAX_PET_LBS_WITHOUT_SERVICE = 30;
@@ -177,4 +178,25 @@ export async function createContact(req, res) {
   const doc = await ContactMessage.create(data);
   mail.notifyNewContact(doc);
   res.status(201).json({ message: 'Message received' });
+}
+
+// Public QR verification: limited details only (never the owner's contact details).
+export async function verifyPassport(req, res) {
+  const token = String(req.params.token || '');
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(token)) throw new HttpError(404, 'Passport not found');
+  const b = await Booking.findOne({ 'passports.token': token });
+  const rec = b?.passports.find((p) => p.token === token);
+  if (!b || !rec) throw new HttpError(404, 'Passport not found');
+  const pet = b.pets[rec.petIndex];
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    valid: b.status !== 'Cancelled',
+    passportNumber: rec.number,
+    petName: pet.name,
+    animalType: pet.animalType,
+    route: { from: `${b.pickup.airport}, ${b.pickup.city}`, to: `${b.dropoff.airport}, ${b.dropoff.city}` },
+    travelDate: b.preferredTravelDate,
+    transportMethod: b.transportMethod,
+    issuedAt: b.passportIssuedAt,
+  });
 }

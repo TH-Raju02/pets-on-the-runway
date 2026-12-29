@@ -50,11 +50,19 @@ const bookingSchema = new mongoose.Schema({
   depositReceived: { type: Boolean, default: false },
   depositReceivedAt: { type: Date, default: null },
   passportIssuedAt: { type: Date, default: null },
+  passportIssuedBy: { type: String, default: null },
+  flightNannyName: { type: String, default: '' },
+  passports: [new mongoose.Schema({
+    petIndex: { type: Number, required: true },
+    number: { type: String, required: true },
+    token: { type: String, required: true },
+  }, { _id: false })],
   adminNotes: { type: String, default: '' },
 }, { timestamps: true, toJSON: toJSONOptions });
 
 bookingSchema.index({ createdAt: -1 });
 bookingSchema.index({ status: 1 });
+bookingSchema.index({ 'passports.token': 1 });
 bookingSchema.index({ preferredTravelDate: 1 });
 
 export default mongoose.model('Booking', bookingSchema);

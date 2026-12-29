@@ -473,3 +473,52 @@ test('optional pet details (sex, color, microchip) are saved, validated and expo
   assert.match(csv, /Microchip/);
   assert.ok(csv.includes('985 112 004 551 233'));
 });
+
+test('passports: need the deposit, one number/token/PDF per pet, public verify shows limited data', async () => {
+  const body = validBooking();
+  body.pets.push({ name: 'Milo', dateOfBirth: '2021-01-01', animalType: 'Cat', weightLbs: 9, sex: 'Male', color: 'Grey' });
+  const created = await api.post('/api/bookings').send(body);
+  assert.equal(created.status, 201);
+  const list = await api.get(`/api/admin/bookings?search=${created.body.reference}`).set(auth());
+  const id = list.body.items[0].id;
+
+  const early = await api.post(`/api/admin/bookings/${id}/passports`).set(auth()).send({ flightNannyName: 'Maria Lopez', sendEmail: false });
+  assert.equal(early.status, 400); // deposit not received yet
+  await api.patch(`/api/admin/bookings/${id}`).set(auth()).send({ depositReceived: true });
+
+  const noName = await api.post(`/api/admin/bookings/${id}/passports`).set(auth()).send({ sendEmail: false });
+  assert.equal(noName.status, 400);
+  assert.ok(noName.body.errors.flightNannyName);
+  assert.equal((await api.post(`/api/admin/bookings/${id}/passports`).send({ flightNannyName: 'x' })).status, 401);
+
+  const issued = await api.post(`/api/admin/bookings/${id}/passports`).set(auth()).send({ flightNannyName: 'Maria Lopez', sendEmail: false });
+  assert.equal(issued.status, 200);
+  assert.equal(issued.body.passportEmail, 'skipped');
+  assert.equal(issued.body.flightNannyName, 'Maria Lopez');
+  assert.deepEqual(issued.body.passports.map((p) => p.number), [`${created.body.reference}-1`, `${created.body.reference}-2`]);
+  assert.notEqual(issued.body.passports[0].token, issued.body.passports[1].token);
+
+  const pdf = await api.get(`/api/admin/bookings/${id}/passports/2/pdf`).set(auth()).buffer().parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers['content-type'], 'application/pdf');
+  assert.equal(pdf.body.subarray(0, 4).toString(), '%PDF');
+  assert.equal((await api.get(`/api/admin/bookings/${id}/passports/3/pdf`).set(auth())).status, 404);
+  assert.equal((await api.get(`/api/admin/bookings/${id}/passports/1/pdf`)).status, 401);
+
+  const t = issued.body.passports[0].token;
+  const v = await api.get(`/api/passports/${t}`);
+  assert.equal(v.status, 200);
+  assert.equal(v.body.valid, true);
+  assert.equal(v.body.petName, 'Luna');
+  assert.equal(v.body.passportNumber, `${created.body.reference}-1`);
+  const raw = JSON.stringify(v.body);
+  assert.ok(!raw.includes('Jane') && !raw.includes('example.com') && !raw.includes('555'));
+  assert.equal((await api.get('/api/passports/does-not-exist-123')).status, 404);
+
+  const again = await api.post(`/api/admin/bookings/${id}/passports`).set(auth()).send({ flightNannyName: 'Sam Lee', sendEmail: false });
+  assert.equal(again.body.passports[0].token, t); // regenerate keeps the QR link valid
+  assert.equal(again.body.flightNannyName, 'Sam Lee');
+
+  await api.patch(`/api/admin/bookings/${id}`).set(auth()).send({ status: 'Cancelled' });
+  assert.equal((await api.get(`/api/passports/${t}`)).body.valid, false);
+});

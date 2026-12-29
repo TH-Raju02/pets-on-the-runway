@@ -98,3 +98,38 @@ export const notifyNewNanny = (a) => sendAdminAlert(`New flight nanny applicatio
 export const notifyNewContact = (m) => sendAdminAlert(`New contact message from ${m.name}`, [
   `From: ${m.name} <${m.email}>`, '', m.message,
 ]);
+
+// Passports for the customer: one email, one PDF per pet. Never throws.
+export async function sendPassportsEmail(b, files) {
+  try {
+    if (!smtpConfigured()) { console.log(`[email] SMTP not configured, skipping passports for ${b.reference}`); return false; }
+    const many = files.length > 1;
+    await getTransport().sendMail({
+      from: env.smtp.from,
+      to: b.customer.email,
+      replyTo: env.notifyEmail,
+      subject: `${many ? 'Pet Traveler Passports' : 'Pet Traveler Passport'} for ${b.pets.map((p) => p.name).join(', ')} (${b.reference})`,
+      text: [
+        `Hi ${b.customer.fullName},`,
+        '',
+        `Your deposit is confirmed. ${many ? 'Your pets\' Pet Traveler Passports are' : 'Your pet\'s Pet Traveler Passport is'} attached to this email as ${many ? 'PDF files, one per pet' : 'a PDF file'}.`,
+        '',
+        `Booking reference: ${b.reference}`,
+        `Route: ${route(b)}`,
+        `Flight nanny: ${b.flightNannyName}`,
+        '',
+        'Each passport has a QR code that opens a secure verification page. It shows only the passport number, pet name, route and travel date.',
+        'This is a Pets on the Runway identification and transportation record. It is not a replacement for official travel or veterinary documents.',
+        '',
+        `Questions? Reply to this email or write to ${env.notifyEmail || 'petsontherunway@yahoo.com'}.`,
+        '',
+        'Pets on the Runway',
+      ].join('\n'),
+      attachments: files.map((f) => ({ filename: f.filename, content: f.content, contentType: 'application/pdf' })),
+    });
+    return true;
+  } catch (err) {
+    console.error(`[email] failed to send passports for ${b.reference}: ${err.message}`);
+    return false;
+  }
+}

@@ -192,3 +192,11 @@ Response `201`: `{ "message": "Message received" }`. Stored in a `contactmessage
 
 ### Admin: account
 - `POST /admin/change-password` body `{currentPassword, newPassword}` (new at least 10 chars, different from current). 200 `{message}`; 400 with `errors.currentPassword` if the current password is wrong.
+
+## Addendum: Pet Traveler Passports (Dec 29)
+
+- Booking gains `flightNannyName`, `passports[] {petIndex, number, token}`, `passportIssuedAt`, `passportIssuedBy`. Passport number = `<booking reference>-<pet number>`; the token is random and only used in the QR link.
+- `POST /api/admin/bookings/:id/passports` body `{ flightNannyName (required, max 80), sendEmail (default true) }`. Needs `depositReceived` (else 400). Issues one passport per pet, keeps existing numbers/tokens when called again (regenerate), emails one message with one PDF per pet. Returns the booking plus `passportEmail`: `sent | not-sent | skipped`.
+- `GET /api/admin/bookings/:id/passports/:n/pdf` (n = pet number, from 1): the PDF for one pet (cover page + open passport page). Admin only.
+- `GET /api/passports/:token` (public, rate limited): `{ valid, passportNumber, petName, animalType, route{from,to}, travelDate, transportMethod, issuedAt }`. Never returns owner contact details. `valid` is false when the booking is Cancelled. 404 for unknown tokens.
+- Website page `/verify/:token` shows that response (the QR code opens it). Env: `SITE_URL` (QR base address, defaults to the first `CLIENT_URL`), `PASSPORT_USDA_LINE` (credential wording; when empty the passport omits the USDA claim).

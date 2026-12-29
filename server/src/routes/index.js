@@ -19,6 +19,7 @@ export function buildRouter({ publicMax = 10, loginMax = 5 } = {}) {
   r.post('/nannies', limiter, honeypot(pub.fakeReference('NAN')), h(pub.createNanny));
   r.post('/contact', limiter, honeypot(pub.fakeContact), h(pub.createContact));
 
+  r.get('/passports/:token', publicLimiter(120), h(pub.verifyPassport));
   r.get('/content', h(content.publicContent));
   r.get('/reviews/:id/photo', h(content.publicReviewPhoto));
 
@@ -49,6 +50,8 @@ export function buildRouter({ publicMax = 10, loginMax = 5 } = {}) {
   a.get('/photos/:id', h(admin.getPhoto));
   a.get('/bookings/:id', h(admin.getBooking));
   a.patch('/bookings/:id', h(admin.patchBooking));
+  a.post('/bookings/:id/passports', h(admin.issuePassports));
+  a.get('/bookings/:id/passports/:n/pdf', h(admin.downloadPassport));
   for (const [path, hd] of [['breeders', admin.breeders], ['nannies', admin.nannies]]) {
     a.get(`/${path}`, h(hd.list));
     a.get(`/${path}/:id`, h(hd.get));

@@ -7,6 +7,9 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   clientUrl: process.env.CLIENT_URL,
   adminUrl: process.env.ADMIN_URL,
+  // Public website address printed in the passport QR code (first CLIENT_URL entry if not set).
+  siteUrl: (process.env.SITE_URL || (process.env.CLIENT_URL || '').split(',')[0] || 'https://pet-on-the-runway-web.netlify.app').trim().replace(/\/+$/, ''),
+  passportUsdaLine: process.env.PASSPORT_USDA_LINE || '',
   notifyEmail: process.env.ADMIN_NOTIFY_EMAIL,
   smtp: {
     host: process.env.SMTP_HOST,

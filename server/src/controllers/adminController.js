@@ -8,6 +8,8 @@ import Nanny from '../models/Nanny.js';
 import Photo from '../models/Photo.js';
 import { toCsv, day } from '../utils/csv.js';
 import { env } from '../config/env.js';
+import { ensurePassportIds, passportPdfFor } from '../services/passportService.js';
+import { sendPassportsEmail } from '../services/emailService.js';
 import { BOOKING_STATUSES, APPLICATION_STATUSES, TRANSPORT_METHODS, FLIGHT_OPTIONS } from '../config/constants.js';
 import { HttpError } from '../utils/httpError.js';
 import { Validator } from '../utils/validate.js';
@@ -281,3 +283,43 @@ function applicationHandlers(Model, searchFields, label) {
 
 export const breeders = applicationHandlers(Breeder, BREEDER_SEARCH, 'Breeder application');
 export const nannies = applicationHandlers(Nanny, NANNY_SEARCH, 'Nanny application');
+
+// ---- Pet Traveler Passports ----
+// Issue (or regenerate) passports for every pet on a booking; needs the deposit marked as received.
+export async function issuePassports(req, res) {
+  const doc = await Booking.findById(safeId(req.params.id));
+  if (!doc) throw new HttpError(404, 'Booking not found');
+  const v = new Validator(req.body);
+  const nanny = v.str(v.body, 'flightNannyName', { label: 'Flight nanny name', max: 80 });
+  const send = v.bool(v.body, 'sendEmail', { label: 'sendEmail' });
+  v.done();
+  if (!doc.depositReceived) throw new HttpError(400, 'Mark the deposit as received before issuing passports.');
+  if (doc.status === 'Cancelled') throw new HttpError(400, 'This booking is cancelled.');
+
+  doc.flightNannyName = nanny;
+  ensurePassportIds(doc);
+  doc.passportIssuedAt = doc.passportIssuedAt || new Date();
+  doc.passportIssuedBy = req.admin.email;
+  await doc.save();
+
+  let passportEmail = 'skipped';
+  if (send !== false) {
+    const files = [];
+    for (let i = 0; i < doc.pets.length; i++) files.push(await passportPdfFor(doc, i));
+    passportEmail = (await sendPassportsEmail(doc, files)) ? 'sent' : 'not-sent';
+  }
+  res.json({ ...doc.toJSON(), passportEmail });
+}
+
+export async function downloadPassport(req, res) {
+  const doc = await Booking.findById(safeId(req.params.id));
+  if (!doc) throw new HttpError(404, 'Booking not found');
+  const idx = Number(req.params.n) - 1;
+  if (!Number.isInteger(idx) || !doc.passports.some((p) => p.petIndex === idx)) throw new HttpError(404, 'Passport not issued yet');
+  const file = await passportPdfFor(doc, idx);
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="${file.filename}"`);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, no-store');
+  res.send(file.content);
+}
