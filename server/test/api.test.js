@@ -519,6 +519,12 @@ test('passports: need the deposit, one number/token/PDF per pet, public verify s
   assert.equal(again.body.passports[0].token, t); // regenerate keeps the QR link valid
   assert.equal(again.body.flightNannyName, 'Sam Lee');
 
+  const bad = await api.post(`/api/admin/bookings/${id}/passports`).set(auth()).send({ flightNannyName: 'Sam Lee', sendEmail: false, petNumber: 9 });
+  assert.equal(bad.status, 400);
+  const one = await api.post(`/api/admin/bookings/${id}/passports`).set(auth()).send({ flightNannyName: 'Sam Lee', sendEmail: true, petNumber: 2 });
+  assert.equal(one.status, 200);
+  assert.equal(one.body.passportEmail, 'not-sent'); // no SMTP in tests
+
   await api.patch(`/api/admin/bookings/${id}`).set(auth()).send({ status: 'Cancelled' });
   assert.equal((await api.get(`/api/passports/${t}`)).body.valid, false);
 });

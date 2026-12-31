@@ -1,5 +1,9 @@
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
+import fs from 'node:fs';
+
+const LOGO = fs.readFileSync(new URL('../assets/logo.png', import.meta.url));
+export const DISCLAIMER = 'This is a company-issued pet travel record from Pets on the Runway LLC. It is not an official government document or an airline ticket, and it does not replace official travel or veterinary documents.';
 
 // Pet Traveler Passport PDF: page 1 = cover, page 2 = open passport spread.
 // Pure vector drawing (no browser needed), so it runs on the small Render instance.
@@ -96,29 +100,27 @@ function cover(doc) {
   text(doc, 'PETS ON THE RUNWAY', 0, 66, { size: 15, font: 'Helvetica-Bold', color: gf, spacing: 7, width: PW, align: 'center' });
   text(doc, 'PET TRAVELER', 0, 98, { size: 37, font: 'Times-Bold', color: gf, spacing: 3, width: PW, align: 'center' });
   text(doc, 'PASSPORT', 0, 152, { size: 27, font: 'Times-Bold', color: gf, spacing: 9, width: PW, align: 'center' });
-  // emblem
-  const cx = PW / 2, cy = 330, k = 178 / 200;
-  const e = gold(doc, cx - 90, cy - 90, cx + 90, cy + 90);
-  doc.save().translate(cx, cy).scale(k);
-  doc.circle(0, 0, 92).lineWidth(2.5).stroke(e);
-  doc.circle(0, 0, 84).lineWidth(1).dash(1.5, { space: 3.5 }).stroke(e).undash();
-  doc.moveTo(-62, 40).bezierCurveTo(-84, 6, -78, -38, -48, -66).lineWidth(3.5).lineCap('round').stroke(e);
-  doc.moveTo(62, 40).bezierCurveTo(84, 6, 78, -38, 48, -66).stroke(e);
-  paw(doc, 0, 30, 2.1, e);
-  plane(doc, 0, -44, 1.15, e, 0);
-  doc.moveTo(-30, 74).lineTo(30, 74).lineWidth(2).stroke(e);
+  // official logo in a gold frame
+  const fx = PW / 2 - 100, fy = 215, fs = 200;
+  const e = gold(doc, fx, fy, fx + fs, fy + fs);
+  doc.roundedRect(fx - 10, fy - 10, fs + 20, fs + 20, 22).lineWidth(2.5).stroke(e);
+  doc.roundedRect(fx - 5, fy - 5, fs + 10, fs + 10, 18).lineWidth(0.8).stroke(e);
+  doc.save().roundedRect(fx, fy, fs, fs, 14).clip();
+  doc.image(LOGO, fx, fy, { width: fs, height: fs });
   doc.restore();
+  doc.moveTo(PW / 2 - 40, fy + fs + 34).lineTo(PW / 2 + 40, fy + fs + 34).lineWidth(1.5).stroke(e);
+  text(doc, 'COMPANY-ISSUED PET TRAVEL RECORD', 0, fy + fs + 46, { size: 8.5, font: 'Helvetica-Bold', color: gold(doc, 0, 0, PW, 40), spacing: 2.5, width: PW, align: 'center' });
   // chip symbol
   doc.save().roundedRect(PW / 2 - 26, H - 82, 52, 36, 7).lineWidth(2.5).stroke('#d9b45a');
   doc.roundedRect(PW / 2 - 11, H - 71, 22, 14, 3).lineWidth(2).stroke('#d9b45a').restore();
 }
 
-function leftPage(doc, ox, p) {
+function leftPage(doc, ox, p, spread) {
   const g = doc.linearGradient(ox, 0, ox + PW, 0).stop(0, '#eef2f9').stop(0.2, '#f7f9fd').stop(0.88, '#f2f6fb').stop(1, '#dfe6f0');
   doc.rect(ox, 0, PW, H).fill(g);
   security(doc, ox, 1);
   // globe
-  doc.save().opacity(0.4).translate(ox + 170, 370).lineWidth(0.5).strokeColor('#6a8fc0');
+  doc.save().opacity(0.4).translate(ox + 170, 322).lineWidth(0.5).strokeColor('#6a8fc0');
   doc.circle(0, 0, 200);
   doc.stroke();
   for (const [rx, ry] of [[200, 66], [200, 133], [66, 200], [133, 200]]) doc.ellipse(0, 0, rx, ry).stroke();
@@ -139,9 +141,8 @@ function leftPage(doc, ox, p) {
   stamp(doc, ox + 190, 430, 108, 108, true, GREEN, 9, [{ t: 'FLIGHT NANNY', size: 9.5 }, { t: p.nannyName || '-', size: fit(doc, p.nannyName || '-', 'Helvetica-Bold', 11, 84, 7) }]);
   doc.save().moveTo(ox + 34, 528).lineTo(ox + 396, 528).lineWidth(1).stroke('#b7c9de').restore();
   text(doc, 'Pets on the Runway LLC · Pet transportation with a flight nanny', ox, 540, { size: 9, color: MUTED, width: PW, align: 'center' });
-  text(doc, 'This is a Pets on the Runway identification and transportation record.', ox, 553, { size: 9, color: MUTED, width: PW, align: 'center' });
-  text(doc, 'It is not a replacement for official travel or veterinary documents.', ox, 565, { size: 9, color: MUTED, width: PW, align: 'center' });
-  gutter(doc, ox + PW - 46, 46, false);
+  doc.font('Helvetica').fontSize(8.5).fillColor(MUTED).text(DISCLAIMER, ox + 40, 555, { width: PW - 80, align: 'center', lineGap: 1 });
+  if (spread) gutter(doc, ox + PW - 46, 46, false);
 }
 function security(doc, ox, seed) {
   doc.save().opacity(0.28).lineWidth(0.4);
@@ -156,7 +157,7 @@ function gutter(doc, x, w, rightPage) {
   doc.rect(x, 0, w, H).fill(g);
 }
 
-function rightPage(doc, ox, p) {
+function rightPage(doc, ox, p, spread) {
   const g = doc.linearGradient(ox, 0, ox + PW, 0).stop(0, '#dfe6f0').stop(0.12, '#f2f6fb').stop(0.8, '#f7f9fd').stop(1, '#eef2f9');
   doc.rect(ox, 0, PW, H).fill(g);
   security(doc, ox, 0);
@@ -170,8 +171,10 @@ function rightPage(doc, ox, p) {
     } catch { /* ignore */ }
   }
   const x0 = ox + 30;
-  text(doc, 'PET TRAVELER PASSPORT', x0, 30, { size: 16, font: 'Times-Bold', color: '#17406a', spacing: 2 });
-  text(doc, 'PETS ON THE RUNWAY', ox + 230, 41, { size: 8, color: MUTED, spacing: 1.2, width: 170, align: 'right' });
+  doc.save().roundedRect(x0, 12, 34, 34, 6).clip(); doc.image(LOGO, x0, 12, { width: 34, height: 34 }); doc.restore();
+  doc.roundedRect(x0, 12, 34, 34, 6).lineWidth(0.6).stroke('#b7c9de');
+  text(doc, 'PET TRAVELER PASSPORT', x0 + 44, 20, { size: 15, font: 'Times-Bold', color: '#17406a', spacing: 1.6 });
+  text(doc, 'PETS ON THE RUNWAY LLC', x0 + 44, 38, { size: 7, color: MUTED, spacing: 1.4 });
   doc.moveTo(x0, 52).lineTo(ox + 400, 52).lineWidth(2).stroke(BLUE);
   for (const [l, v, x] of [['Type', 'P', 0], ['Code', 'POR', 50], ['Passport no.', p.passportNumber, 110], ['Booking ref.', p.bookingRef, 250]]) {
     text(doc, l.toUpperCase(), x0 + x, 78, { size: 8, color: MUTED, spacing: 1 });
@@ -217,19 +220,17 @@ function rightPage(doc, ox, p) {
   text(doc, 'DEPOSIT VERIFIED', -85, -14, { size: 12, font: 'Helvetica-Bold', color: GREEN, spacing: 0.6, width: 170, align: 'center' });
   text(doc, fmtDate(p.depositAt || p.issuedAt), -85, 5, { size: 8, font: 'Helvetica-Bold', color: GREEN, spacing: 0.8, width: 170, align: 'center' });
   doc.restore();
-  text(doc, 'This is a Pets on the Runway identification', ox + 236, 494, { size: 7.5, color: MUTED, width: 164, align: 'right' });
-  text(doc, 'and transportation record. It is not a replacement', ox + 236, 504, { size: 7.5, color: MUTED, width: 164, align: 'right' });
-  text(doc, 'for official travel or veterinary documents.', ox + 236, 514, { size: 7.5, color: MUTED, width: 164, align: 'right' });
+  doc.font('Helvetica').fontSize(7.5).fillColor(MUTED).text(DISCLAIMER, ox + 212, 486, { width: 188, align: 'right', lineGap: 1 });
   // MRZ
   doc.rect(ox, 550, PW, 60).fill('#ffffff'); doc.moveTo(ox, 550).lineTo(ox + PW, 550).lineWidth(0.8).stroke('#c9d6e6');
   const [m1, m2] = buildMrz(p);
   text(doc, m1, x0, 561, { size: 10.5, font: 'Courier', color: '#35506a', spacing: 1.4 });
   text(doc, m2, x0, 579, { size: 10.5, font: 'Courier', color: '#35506a', spacing: 1.4 });
-  gutter(doc, ox, 46, true);
+  if (spread) gutter(doc, ox, 46, true);
 }
 
 // data: see passportData() in passportService.js
-export function renderPassportPdf(data) {
+export function renderPassportPdf(data, opts = {}) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       autoFirstPage: false, margin: 0,
@@ -239,10 +240,18 @@ export function renderPassportPdf(data) {
     doc.on('data', (c) => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
     try {
       cover(doc);
-      doc.addPage({ size: [PW * 2, H], margin: 0 });
-      doc.rect(0, 0, PW * 2, H).fill('#c9d3e0');
-      leftPage(doc, 0, data);
-      rightPage(doc, PW, data);
+      if (opts.spread) {
+        doc.addPage({ size: [PW * 2, H], margin: 0 });
+        doc.rect(0, 0, PW * 2, H).fill('#c9d3e0');
+        leftPage(doc, 0, data, true);
+        rightPage(doc, PW, data, true);
+      } else {
+        // Single portrait pages read well on phones and print on A5/Letter.
+        doc.addPage({ size: [PW, H], margin: 0 });
+        rightPage(doc, 0, data, false);
+        doc.addPage({ size: [PW, H], margin: 0 });
+        leftPage(doc, 0, data, false);
+      }
       doc.end();
     } catch (e) { reject(e); }
   });

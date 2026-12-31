@@ -119,7 +119,7 @@ export async function sendPassportsEmail(b, files) {
         `Flight nanny: ${b.flightNannyName}`,
         '',
         'Each passport has a QR code that opens a secure verification page. It shows only the passport number, pet name, route and travel date.',
-        'This is a Pets on the Runway identification and transportation record. It is not a replacement for official travel or veterinary documents.',
+        'This is a company-issued pet travel record from Pets on the Runway LLC. It is not an official government document or an airline ticket, and it does not replace official travel or veterinary documents.',
         '',
         `Questions? Reply to this email or write to ${env.notifyEmail || 'petsontherunway@yahoo.com'}.`,
         '',

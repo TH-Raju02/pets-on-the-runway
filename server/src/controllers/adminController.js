@@ -292,6 +292,8 @@ export async function issuePassports(req, res) {
   const v = new Validator(req.body);
   const nanny = v.str(v.body, 'flightNannyName', { label: 'Flight nanny name', max: 80 });
   const send = v.bool(v.body, 'sendEmail', { label: 'sendEmail' });
+  const petNumber = v.body.petNumber === undefined ? undefined : Number(v.body.petNumber);
+  if (petNumber !== undefined && !(Number.isInteger(petNumber) && petNumber >= 1 && petNumber <= doc.pets.length)) v.fail('petNumber', 'Unknown pet number');
   v.done();
   if (!doc.depositReceived) throw new HttpError(400, 'Mark the deposit as received before issuing passports.');
   if (doc.status === 'Cancelled') throw new HttpError(400, 'This booking is cancelled.');
@@ -305,7 +307,8 @@ export async function issuePassports(req, res) {
   let passportEmail = 'skipped';
   if (send !== false) {
     const files = [];
-    for (let i = 0; i < doc.pets.length; i++) files.push(await passportPdfFor(doc, i));
+    const which = petNumber ? [petNumber - 1] : doc.pets.map((_p, i) => i);
+    for (const i of which) files.push(await passportPdfFor(doc, i));
     passportEmail = (await sendPassportsEmail(doc, files)) ? 'sent' : 'not-sent';
   }
   res.json({ ...doc.toJSON(), passportEmail });

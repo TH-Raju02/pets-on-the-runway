@@ -64,7 +64,7 @@ Anything beyond the list above (for example customer accounts, online payments, 
 - Every pet gets its own unique passport number (booking reference plus pet number), its own photo and its own PDF.
 - One email per booking, with one PDF attached per pet.
 - A passport can only be generated and emailed after the deposit is manually verified in the dashboard. When you mark the deposit as received, the dashboard asks for the flight nanny's name and then issues and emails the passports. They can be re-sent or regenerated afterward.
-- The disclaimer on the passport reads: "This is a Pets on the Runway identification and transportation record. It is not a replacement for official travel or veterinary documents."
+- The disclaimer on the passport reads: "This is a company-issued pet travel record from Pets on the Runway LLC. It is not an official government document or an airline ticket, and it does not replace official travel or veterinary documents." (updated Dec 31)
 - The QR verification page shows only limited details (passport number, pet name, route, travel date and verified status), never the owner's contact details.
 - Email service: Brevo, with a sender address on your own domain (a Yahoo address cannot be used to send through such services).
 - A final sample is sent for approval before development is completed. Price $200, 5 working days after the sample is approved.

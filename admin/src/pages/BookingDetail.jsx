@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, downloadCsv } from '../api.js';
+import { api, apiBlob, downloadCsv } from '../api.js';
 import { BOOKING_STATUSES, fmtDate, fmtDateTime } from '../constants.js';
 import { StatusChip, Loading, ErrorBox, Field, useFetch, PetPhoto } from '../components.jsx';
 
@@ -11,16 +11,28 @@ function PassportPanel({ b, onChange }) {
   const [msg, setMsg] = useState(null);
   const issued = (b.passports || []).length > 0;
 
-  async function issue() {
-    const verb = issued ? 'Regenerate the passports' : 'Issue the passports';
-    if (!window.confirm(`${verb}${send ? ' and email them to ' + b.customer?.email : ''}?`)) return;
+  async function issue(petNumber) {
+    const what = petNumber ? `the passport for ${b.pets?.[petNumber - 1]?.name}` : 'the passports';
+    const verb = issued ? `Regenerate ${what}` : `Issue ${what}`;
+    if (!window.confirm(`${verb}${send ? ' and email ' + (petNumber ? 'it' : 'them') + ' to ' + b.customer?.email : ''}?`)) return;
     setBusy(true); setMsg(null);
     try {
-      const r = await api(`/admin/bookings/${b.id}/passports`, { method: 'POST', body: { flightNannyName: nanny, sendEmail: send } });
+      const r = await api(`/admin/bookings/${b.id}/passports`, { method: 'POST', body: { flightNannyName: nanny, sendEmail: send, ...(petNumber ? { petNumber } : {}) } });
       onChange(r);
       const mail = r.passportEmail === 'sent' ? `Emailed to ${b.customer?.email}.` : r.passportEmail === 'not-sent' ? 'The email could not be sent (check the email settings). You can still download the PDFs below.' : 'Email not sent.';
       setMsg({ ok: r.passportEmail !== 'not-sent', text: `Passports ready. ${mail}` });
     } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(false); }
+  }
+  async function print(n) {
+    try {
+      const res = await apiBlob(`/admin/bookings/${b.id}/passports/${n}/pdf`);
+      const url = URL.createObjectURL(await res.blob());
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+      f.src = url;
+      f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { window.open(url, '_blank'); } setTimeout(() => { f.remove(); URL.revokeObjectURL(url); }, 60000); };
+      document.body.appendChild(f);
+    } catch (e) { setMsg({ ok: false, text: e.message }); }
   }
   async function download(n) {
     try { await downloadCsv(`/admin/bookings/${b.id}/passports/${n}/pdf`); } catch (e) { setMsg({ ok: false, text: e.message }); }
@@ -41,8 +53,8 @@ function PassportPanel({ b, onChange }) {
           <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center', margin: '.8rem 0' }}>
             <input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} /> Email the passports to the customer ({b.customer?.email})
           </label>
-          <button className="btn primary" disabled={busy || !nanny.trim()} onClick={issue}>
-            {busy ? 'Working…' : issued ? 'Regenerate passports' : 'Issue passports'}
+          <button className="btn primary" disabled={busy || !nanny.trim()} onClick={() => issue()}>
+            {busy ? 'Working…' : issued ? 'Regenerate all passports' : 'Issue passports'}
           </button>
           {msg && <div className={msg.ok ? 'form-ok' : 'form-error'} role={msg.ok ? 'status' : 'alert'} style={{ marginTop: '1rem' }}>{msg.text}</div>}
           {issued && (
@@ -52,7 +64,11 @@ function PassportPanel({ b, onChange }) {
                 {b.passports.map((pp) => (
                   <li key={pp.petIndex} className="yes">
                     <strong>{pp.number}</strong> · {b.pets?.[pp.petIndex]?.name}{' '}
-                    <button className="btn small" onClick={() => download(pp.petIndex + 1)}>Download PDF</button>
+                    <span className="pp-actions" style={{ display: 'inline-flex', gap: '.4rem', flexWrap: 'wrap', marginLeft: '.4rem' }}>
+                      <button className="btn small" onClick={() => download(pp.petIndex + 1)}>Download PDF</button>
+                      <button className="btn small" onClick={() => print(pp.petIndex + 1)}>Print</button>
+                      <button className="btn small" disabled={busy || !nanny.trim()} onClick={() => issue(pp.petIndex + 1)}>Regenerate{send ? ' & email' : ''}</button>
+                    </span>
                   </li>
                 ))}
               </ul>

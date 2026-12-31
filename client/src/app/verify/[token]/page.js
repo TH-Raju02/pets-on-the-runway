@@ -40,7 +40,7 @@ export default async function Verify({ params }) {
               <p style={{ fontWeight: 800, fontSize: '1.2rem', color: data.valid ? '#17724B' : '#b3261e', margin: 0 }}>
                 {data.valid ? '✓ Verified passport' : '✕ This booking was cancelled'}
               </p>
-              <dl className="kv" style={{ marginTop: '1rem', display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '.5rem 1.5rem' }}>
+              <dl className="kv" style={{ marginTop: '1rem', display: 'grid', gridTemplateColumns: 'max-content minmax(0,1fr)', gap: '.5rem 1.2rem', overflowWrap: 'anywhere' }}>
                 <dt>Passport no.</dt><dd><strong>{data.passportNumber}</strong></dd>
                 <dt>Pet</dt><dd>{data.petName} ({data.animalType})</dd>
                 <dt>Route</dt><dd>{data.route.from} → {data.route.to}</dd>
@@ -49,7 +49,7 @@ export default async function Verify({ params }) {
                 {data.issuedAt && (<><dt>Issued</dt><dd>{fmt(data.issuedAt)}</dd></>)}
               </dl>
               <p style={{ fontSize: '.85rem', marginTop: '1.2rem', opacity: 0.8 }}>
-                This is a Pets on the Runway identification and transportation record. It is not a replacement for official travel or veterinary documents.
+                This is a company-issued pet travel record from Pets on the Runway LLC. It is not an official government document or an airline ticket, and it does not replace official travel or veterinary documents.
               </p>
             </div>
           )}
