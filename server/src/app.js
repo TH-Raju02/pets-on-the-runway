@@ -3,8 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
-import { buildRouter } from './routes/index.js';
-import { notFound, errorHandler } from './middleware/errorHandler.js';
+import { buildRouter } from './routes.js';
+import { notFound, errorHandler } from './shared/middleware/errorHandler.js';
 
 // CLIENT_URL and ADMIN_URL may each hold several comma-separated origins,
 // for example "https://site.vercel.app,http://localhost:3000". Trailing slashes are ignored.

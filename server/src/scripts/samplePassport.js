@@ -1,6 +1,6 @@
 // Writes a sample passport PDF (fake data): node src/scripts/samplePassport.js out.pdf [photo.jpg]
 import fs from 'node:fs';
-import { renderPassportPdf } from '../services/passportPdf.js';
+import { renderPassportPdf } from '../modules/passports/passport.pdf.js';
 
 const [out = 'sample-passport.pdf', photoPath, mode] = process.argv.slice(2);
 const pdf = await renderPassportPdf({

@@ -13,8 +13,8 @@ process.env.ADMIN_NOTIFY_EMAIL = '';
 const { env } = await import('../src/config/env.js');
 env.jwtSecret = 'test-secret';
 const { createApp } = await import('../src/app.js');
-const { default: Admin } = await import('../src/models/Admin.js');
-const { default: Booking } = await import('../src/models/Booking.js');
+const { default: Admin } = await import('../src/modules/auth/admin.model.js');
+const { default: Booking } = await import('../src/modules/bookings/booking.model.js');
 
 let mongod, api, token;
 
@@ -275,7 +275,7 @@ test('weight policy: over 30 lbs needs serviceAnimal, flag is stored, confirmati
   const saved = env.smtp.host; const savedTo = env.notifyEmail;
   env.smtp.host = 'localhost'; env.notifyEmail = 'x@example.com';
   try {
-    const { isEmailConfigured } = await import('../src/services/emailService.js');
+    const { isEmailConfigured } = await import('../src/shared/email.js');
     assert.equal(isEmailConfigured(), true);
   } finally { env.smtp.host = saved; env.notifyEmail = savedTo; }
 });

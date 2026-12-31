@@ -10,7 +10,7 @@ Read first: `CLAUDE.md`, `docs/api-contract.md` (the contract you must implement
 
 Stack and conventions:
 - Node.js ES modules, Express 4, Mongoose 8, express-validator (or zod) for server-side validation of every field, bcryptjs, jsonwebtoken, helmet, cors (origins from `CLIENT_URL` and `ADMIN_URL`), express-rate-limit, nodemailer.
-- Layout under `server/src/`: `config/`, `models/`, `routes/`, `controllers/`, `middleware/`, `services/`, `utils/`. Keep controllers thin, put the email and reference generation in `services/` and `utils/`.
+- Layout under `server/src/`: feature modules in `modules/<name>/` (model, controller, `*.routes.js` per feature), `routes.js` mounts them, shared code in `shared/` (middleware, utils, email, db), plus `config/` and `scripts/`.
 - Security: bcrypt password hashing, JWT admin auth with `role` for future role-based access, brute-force limits on login, honeypot field `website_url` on public forms, no secrets in code, never return password hashes, do not trust client input (strip unknown fields, limit string lengths, escape regex input used in search).
 - The API serves a future mobile app: keep it stateless and JSON only.
 - Email alerts to `ADMIN_NOTIFY_EMAIL` on every new booking, breeder application, nanny application and contact message. Send only if SMTP is configured, otherwise log and continue. Never fail a request because email failed.

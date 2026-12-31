@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { connectDb } from '../config/db.js';
-import Admin from '../models/Admin.js';
+import Admin from '../modules/auth/admin.model.js';
 
 const email = env.seedAdminEmail?.trim().toLowerCase();
 const password = env.seedAdminPassword;

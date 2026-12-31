@@ -35,4 +35,4 @@ Secrets are entered by the client in his own Render account; never send them in 
 - Photos are stored in MongoDB; move to object storage (for example Cloudinary) if volume grows.
 
 ## Extending the passport later
-Passport data is derived from the booking plus `passports[]` (number and token per pet). PDF design lives in `server/src/services/passportPdf.js` (one function per page), so extra designs, travel history or customer access are additions, not a rebuild.
+Passport data is derived from the booking plus `passports[]` (number and token per pet). PDF design lives in `server/src/modules/passports/passport.pdf.js` (one function per page), so extra designs, travel history or customer access are additions, not a rebuild.
