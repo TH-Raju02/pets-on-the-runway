@@ -38,10 +38,11 @@ export default async function Verify({ params }) {
           {data && (
             <div className="card" style={{ padding: '1.5rem' }}>
               <p style={{ fontWeight: 800, fontSize: '1.2rem', color: data.valid ? '#17724B' : '#b3261e', margin: 0 }}>
-                {data.valid ? '✓ Verified passport' : '✕ This booking was cancelled'}
+                {data.valid ? '✓ Verified passport' : data.bookingStatus === 'Cancelled' ? '✕ This booking was cancelled' : '✕ Not valid'}
               </p>
               <dl className="kv" style={{ marginTop: '1rem', display: 'grid', gridTemplateColumns: 'max-content minmax(0,1fr)', gap: '.5rem 1.2rem', overflowWrap: 'anywhere' }}>
                 <dt>Passport no.</dt><dd><strong>{data.passportNumber}</strong></dd>
+                <dt>Booking status</dt><dd><strong>{data.bookingStatus}</strong></dd>
                 <dt>Pet</dt><dd>{data.petName} ({data.animalType})</dd>
                 <dt>Route</dt><dd>{data.route.from} → {data.route.to}</dd>
                 <dt>Travel date</dt><dd>{fmt(data.travelDate)}</dd>

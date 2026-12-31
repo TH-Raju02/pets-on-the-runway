@@ -60,6 +60,11 @@ function PassportPanel({ b, onChange }) {
           {issued && (
             <>
               <h3 style={{ marginTop: '1.2rem' }}>Issued {fmtDateTime(b.passportIssuedAt)}{b.passportIssuedBy ? ` by ${b.passportIssuedBy}` : ''}</h3>
+              {b.passportEmail?.status && (
+                <p className={b.passportEmail.status === 'sent' ? 'deposit-ok' : 'form-error'} role={b.passportEmail.status === 'sent' ? undefined : 'alert'}>
+                  {b.passportEmail.status === 'sent' ? `Email delivered to ${b.passportEmail.to} on ${fmtDateTime(b.passportEmail.at)}.` : `Email to ${b.passportEmail.to} FAILED on ${fmtDateTime(b.passportEmail.at)}. Download the PDFs or use Regenerate & email to retry.`}
+                </p>
+              )}
               <ul className="ticks">
                 {b.passports.map((pp) => (
                   <li key={pp.petIndex} className="yes">

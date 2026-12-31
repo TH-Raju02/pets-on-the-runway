@@ -509,6 +509,7 @@ test('passports: need the deposit, one number/token/PDF per pet, public verify s
   const v = await api.get(`/api/passports/${t}`);
   assert.equal(v.status, 200);
   assert.equal(v.body.valid, true);
+  assert.equal(v.body.bookingStatus, 'Confirmed');
   assert.equal(v.body.petName, 'Luna');
   assert.equal(v.body.passportNumber, `${created.body.reference}-1`);
   const raw = JSON.stringify(v.body);
@@ -524,7 +525,10 @@ test('passports: need the deposit, one number/token/PDF per pet, public verify s
   const one = await api.post(`/api/admin/bookings/${id}/passports`).set(auth()).send({ flightNannyName: 'Sam Lee', sendEmail: true, petNumber: 2 });
   assert.equal(one.status, 200);
   assert.equal(one.body.passportEmail, 'not-sent'); // no SMTP in tests
+  assert.equal(one.body.passportEmail === 'not-sent' && (await Booking.findById(id)).passportEmail.status, 'failed');
 
   await api.patch(`/api/admin/bookings/${id}`).set(auth()).send({ status: 'Cancelled' });
-  assert.equal((await api.get(`/api/passports/${t}`)).body.valid, false);
+  const cancelled = (await api.get(`/api/passports/${t}`)).body;
+  assert.equal(cancelled.valid, false);
+  assert.equal(cancelled.bookingStatus, 'Cancelled');
 });

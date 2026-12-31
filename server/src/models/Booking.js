@@ -52,6 +52,7 @@ const bookingSchema = new mongoose.Schema({
   passportIssuedAt: { type: Date, default: null },
   passportIssuedBy: { type: String, default: null },
   flightNannyName: { type: String, default: '' },
+  passportEmail: { status: { type: String, enum: ['', 'sent', 'failed'], default: '' }, at: { type: Date, default: null }, to: { type: String, default: '' } },
   passports: [new mongoose.Schema({
     petIndex: { type: Number, required: true },
     number: { type: String, required: true },

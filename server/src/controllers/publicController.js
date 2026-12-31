@@ -190,7 +190,8 @@ export async function verifyPassport(req, res) {
   const pet = b.pets[rec.petIndex];
   res.set('Cache-Control', 'no-store');
   res.json({
-    valid: b.status !== 'Cancelled',
+    valid: b.status !== 'Cancelled' && b.depositReceived,
+    bookingStatus: b.status === 'Cancelled' ? 'Cancelled' : b.status === 'Completed' ? 'Completed' : b.depositReceived ? 'Confirmed' : 'Pending',
     passportNumber: rec.number,
     petName: pet.name,
     animalType: pet.animalType,

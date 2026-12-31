@@ -9,7 +9,7 @@ import Photo from '../models/Photo.js';
 import { toCsv, day } from '../utils/csv.js';
 import { env } from '../config/env.js';
 import { ensurePassportIds, passportPdfFor } from '../services/passportService.js';
-import { sendPassportsEmail } from '../services/emailService.js';
+import { sendPassportsEmail, sendAdminAlert } from '../services/emailService.js';
 import { BOOKING_STATUSES, APPLICATION_STATUSES, TRANSPORT_METHODS, FLIGHT_OPTIONS } from '../config/constants.js';
 import { HttpError } from '../utils/httpError.js';
 import { Validator } from '../utils/validate.js';
@@ -309,7 +309,17 @@ export async function issuePassports(req, res) {
     const files = [];
     const which = petNumber ? [petNumber - 1] : doc.pets.map((_p, i) => i);
     for (const i of which) files.push(await passportPdfFor(doc, i));
-    passportEmail = (await sendPassportsEmail(doc, files)) ? 'sent' : 'not-sent';
+    const ok = await sendPassportsEmail(doc, files);
+    passportEmail = ok ? 'sent' : 'not-sent';
+    doc.passportEmail = { status: ok ? 'sent' : 'failed', at: new Date(), to: doc.customer.email };
+    await doc.save();
+    if (!ok) {
+      sendAdminAlert(`Passport email FAILED for ${doc.reference}`, [
+        `The passport email to ${doc.customer.email} could not be sent.`,
+        'Open the booking in the admin dashboard, download the PDFs, and use Regenerate & email to try again.',
+        'If this keeps failing, check the email (SMTP/Brevo) settings.',
+      ]);
+    }
   }
   res.json({ ...doc.toJSON(), passportEmail });
 }
